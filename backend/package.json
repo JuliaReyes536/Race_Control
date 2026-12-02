@@ -1,0 +1,1 @@
+{"name":"race-backend","type":"module","scripts":{"dev":"node --watch server.js","test":"node --test"},"dependencies":{"express":"^5.1.0"}}

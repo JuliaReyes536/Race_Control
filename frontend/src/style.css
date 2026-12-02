@@ -1,0 +1,1074 @@
+/* ==========================================
+   CONFIGURACIÓN GENERAL
+   UTXJ RACE CONTROL
+   ========================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font: 15px system-ui, sans-serif;
+  color: #172c26;
+  background: #f4f7f5;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  border: 0;
+  background: #087b55;
+  color: white;
+  border-radius: 9px;
+  padding: 12px 18px;
+  cursor: pointer;
+  font-weight: 650;
+  transition: all 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+  background: #065f42;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+button:focus-visible {
+  outline: 3px solid #78bba3;
+  outline-offset: 3px;
+}
+
+input,
+select {
+  border: 1px solid #cddbd4;
+  border-radius: 8px;
+  padding: 12px;
+  background: white;
+  min-width: 0;
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+input:focus,
+select:focus {
+  outline: none;
+  border-color: #087b55;
+  box-shadow: 0 0 0 3px #087b5518;
+}
+
+label {
+  display: grid;
+  gap: 7px;
+  margin: 15px 0;
+  font-weight: 600;
+}
+
+label.check {
+  display: flex;
+  align-items: center;
+  font-weight: 400;
+}
+
+h1 {
+  font-size: clamp(28px, 4vw, 46px);
+  letter-spacing: -1.5px;
+}
+
+h2 {
+  letter-spacing: -0.5px;
+}
+
+.eyebrow,
+small {
+  font-size: 12px;
+  letter-spacing: 0.7px;
+  color: #657a70;
+}
+
+
+/* ==========================================
+   INICIO DE SESIÓN Y REGISTRO
+   ========================================== */
+
+.auth {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.brand {
+  background: linear-gradient(
+    145deg,
+    #092e25,
+    #087b55
+  );
+  color: white;
+  padding: 8vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.brand h1 {
+  font-size: clamp(36px, 5vw, 72px);
+  line-height: 1.05;
+}
+
+.mark {
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.brand small {
+  margin-top: 60px;
+  color: #c2e7d6;
+}
+
+.formside {
+  display: grid;
+  place-items: center;
+  padding: 28px;
+}
+
+.card {
+  width: min(100%, 440px);
+  background: white;
+  padding: 36px;
+  border: 1px solid #e0e9e3;
+  border-radius: 22px;
+  box-shadow: 0 18px 60px #123a2510;
+}
+
+.card button {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.link {
+  background: none;
+  color: #087b55;
+}
+
+.link:hover:not(:disabled) {
+  background: #e1f3e9;
+}
+
+
+/* ==========================================
+   MENSAJES Y NOTIFICACIONES
+   ========================================== */
+
+.error,
+.notice {
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: #ffe8e5;
+  color: #9a2525;
+  border: 1px solid #f5c6c0;
+  line-height: 1.5;
+}
+
+.notice {
+  background: #def5e8;
+  color: #12613d;
+  border-color: #c5e8d5;
+}
+
+
+/* ==========================================
+   ESTRUCTURA PRINCIPAL
+   ========================================== */
+
+.shell {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 100vh;
+}
+
+aside {
+  background: #10392e;
+  color: white;
+  padding: 25px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+aside small {
+  color: #a9cbbd;
+  display: block;
+}
+
+.nav {
+  text-align: left;
+  background: transparent;
+  transition: background 0.2s ease;
+}
+
+.nav:hover:not(:disabled) {
+  background: #ffffff18;
+}
+
+.nav.active {
+  background: #087b55;
+}
+
+.nav.active:hover:not(:disabled) {
+  background: #087b55;
+}
+
+.bottom {
+  margin-top: auto;
+}
+
+.workspace {
+  padding: 32px;
+  min-width: 0;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.workspace header {
+  padding-bottom: 15px;
+  border-bottom: 1px solid #dce6df;
+}
+
+.badge {
+  background: #dcefe5;
+  color: #12613d;
+  padding: 8px 12px;
+  border-radius: 20px;
+}
+
+
+/* ==========================================
+   TARJETAS Y PANELES
+   ========================================== */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 25px 0;
+}
+
+article,
+.panel,
+.table {
+  background: white;
+  border: 1px solid #dce6df;
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 20px;
+}
+
+.tiles article {
+  transition: box-shadow 0.2s ease,
+              transform 0.2s ease;
+}
+
+.tiles article:hover {
+  box-shadow: 0 8px 25px #10392e0c;
+  transform: translateY(-2px);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.grid h2 {
+  grid-column: 1 / -1;
+}
+
+.grid label {
+  margin: 0;
+}
+
+.loading {
+  padding: 40px;
+}
+
+
+/* ==========================================
+   TABLAS
+   ========================================== */
+
+.table {
+  overflow: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+td,
+th {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid #e4ece7;
+}
+
+.table th {
+  background: #f4f7f5;
+  color: #10392e;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 16px 12px;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 16px 12px;
+  vertical-align: middle;
+}
+
+.table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.table tbody tr:hover {
+  background: #f7faf8;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+td small {
+  display: block;
+  margin-top: 4px;
+}
+
+.table input {
+  max-width: 110px;
+}
+
+.table form {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.table td button,
+.table td select {
+  margin: 3px 0;
+}
+
+
+/* ==========================================
+   TARJETAS DE CARRERAS Y MARKETING
+   ========================================== */
+
+.eventcards {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(240px, 1fr)
+  );
+  gap: 18px;
+}
+
+.eventcard {
+  padding: 0;
+  overflow: hidden;
+  transition: transform 0.25s ease,
+              box-shadow 0.25s ease;
+}
+
+.eventcard:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px #10392e12;
+}
+
+.eventcard img,
+.posterblank {
+  width: 100%;
+  height: 340px;
+  object-fit: contain;
+  background: #10392e;
+  display: block;
+}
+
+.posterblank {
+  display: grid;
+  place-items: center;
+  color: white;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.eventcard > div:last-child {
+  padding: 20px;
+}
+
+.eventcard h2 {
+  margin: 8px 0;
+}
+
+
+/* ==========================================
+   ESTADO SIN CARRERAS ASIGNADAS
+   ========================================== */
+
+.race-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 320px;
+  padding: 40px 24px;
+  background: #ffffff;
+  border: 1px solid #dce6df;
+  border-radius: 20px;
+  margin-top: 24px;
+  box-shadow: 0 8px 24px #10392e06;
+}
+
+.race-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  background: #e1f3e9;
+  color: #087b55;
+  border-radius: 24px;
+  margin-bottom: 18px;
+}
+
+.race-empty h2 {
+  font-size: 24px;
+  color: #172c26;
+  margin: 0 0 10px;
+}
+
+.race-empty p {
+  max-width: 440px;
+  color: #657a70;
+  line-height: 1.6;
+  margin: 0 0 24px;
+}
+
+.race-empty button:hover:not(:disabled) {
+  background: #065f42;
+  transform: translateY(-1px);
+}
+
+
+/* ==========================================
+   ESTADOS DE PAGO
+   ========================================== */
+
+.race-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.race-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.race-status.free {
+  background: #eaf2ff;
+  color: #2457a7;
+  border: 1px solid #cbdfff;
+}
+
+.race-status.paid {
+  background: #e1f3e9;
+  color: #087b55;
+  border: 1px solid #c5e8d5;
+}
+
+.race-status.pending {
+  background: #fff7e6;
+  color: #a16207;
+  border: 1px solid #f5d89a;
+}
+
+.race-status.partial {
+  background: #f3e8ff;
+  color: #7e22ce;
+  border: 1px solid #e9d5ff;
+}
+
+
+/* ==========================================
+   BOTÓN ELIMINAR CORREDOR
+   ========================================== */
+
+.btn-delete-runner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 15px;
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-delete-runner:hover:not(:disabled) {
+  background: #be123c;
+  color: #ffffff;
+  border-color: #be123c;
+  box-shadow: 0 4px 12px #be123c25;
+  transform: translateY(-1px);
+}
+
+.btn-delete-runner:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn-delete-runner:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-delete-runner svg {
+  flex-shrink: 0;
+}
+
+
+/* ==========================================
+   MODALES DE CONFIRMACIÓN
+   ========================================== */
+
+.race-confirm {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  border: 1px solid #dce6df;
+  border-radius: 22px;
+  padding: 0;
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  color: #172c26;
+  background: #ffffff;
+  box-shadow: 0 24px 90px #092e2540;
+  overflow: auto;
+}
+
+.race-confirm::backdrop {
+  background: #092e2580;
+  backdrop-filter: blur(4px);
+}
+
+.race-confirm-body {
+  position: relative;
+  padding: 32px;
+}
+
+
+/* Botón cerrar modal */
+
+.race-confirm-close {
+  position: absolute;
+  right: 14px;
+  top: 12px;
+  background: transparent;
+  color: #657a70;
+  font-size: 25px;
+  padding: 4px 12px;
+  min-width: 36px;
+  min-height: 36px;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s ease;
+}
+
+.race-confirm-close:hover:not(:disabled) {
+  background: #f0f4f2;
+  color: #172c26;
+}
+
+
+/* Icono principal del modal */
+
+.race-confirm-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  background: #e1f3e9;
+  color: #087b55;
+  margin-bottom: 20px;
+}
+
+
+/* Identidad institucional */
+
+.race-confirm-kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #087b55;
+}
+
+
+/* Título y descripción */
+
+.race-confirm h2 {
+  font-size: 26px;
+  margin: 10px 0;
+  letter-spacing: -0.8px;
+}
+
+.race-confirm p {
+  color: #657a70;
+  line-height: 1.65;
+  margin: 0 0 20px;
+}
+
+
+/* Información de carrera o corredor */
+
+.race-confirm-context {
+  background: #f4f7f5;
+  border: 1px solid #dce6df;
+  border-radius: 10px;
+  padding: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+
+/* Botones de confirmación */
+
+.race-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 26px;
+  flex-wrap: wrap;
+}
+
+.race-confirm-actions button {
+  min-height: 44px;
+}
+
+.race-confirm-cancel {
+  background: #ffffff;
+  color: #172c26;
+  border: 1px solid #cddbd4;
+}
+
+.race-confirm-cancel:hover:not(:disabled) {
+  background: #f0f4f2;
+}
+
+.race-confirm-accept {
+  background: #087b55;
+  color: #ffffff;
+  transition: background 0.2s ease;
+}
+
+.race-confirm-accept:hover:not(:disabled) {
+  background: #065f42;
+}
+
+.race-confirm button:focus-visible {
+  outline: 3px solid #78bba3;
+  outline-offset: 3px;
+}
+
+
+/* ==========================================
+   MODAL DE ELIMINACIÓN Y ADVERTENCIA
+   ========================================== */
+
+.race-confirm-danger .race-confirm-icon {
+  background: #fce8e5;
+  color: #b42318;
+}
+
+.race-confirm-danger .race-confirm-accept {
+  background: #b42318;
+}
+
+.race-confirm-danger
+.race-confirm-accept:hover:not(:disabled) {
+  background: #912018;
+}
+
+.race-confirm-danger .race-confirm-kicker {
+  color: #b42318;
+}
+
+.race-confirm-danger .race-confirm-context {
+  background: #fff7f6;
+  border-color: #f5d0cb;
+  color: #912018;
+}
+
+.race-confirm-danger button:focus-visible {
+  outline-color: #e89a94;
+}
+
+
+/* ==========================================
+   CONTROL DE COMPETENCIA Y CRONÓMETRO
+   ========================================== */
+
+.race-clock-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.race-clock-actions button {
+  min-width: 110px;
+  transition: all 0.2s ease;
+}
+
+.race-clock-actions button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px #087b5525;
+}
+
+.race-clock-actions button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.race-clock-actions button:last-child {
+  background: #b42318;
+}
+
+.race-clock-actions
+button:last-child:hover:not(:disabled) {
+  background: #912018;
+}
+
+
+/* ==========================================
+   ANIMACIONES
+   ========================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+
+  .race-confirm[open] {
+    animation: race-dialog-in 0.18s ease-out;
+  }
+
+  .race-confirm[open]::backdrop {
+    animation: race-backdrop-in 0.18s ease-out;
+  }
+
+  @keyframes race-dialog-in {
+
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+
+  }
+
+  @keyframes race-backdrop-in {
+
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  button,
+  input,
+  select,
+  .eventcard,
+  .tiles article,
+  .table tbody tr {
+    transition: none;
+  }
+
+  .eventcard:hover,
+  .tiles article:hover,
+  .race-empty button:hover,
+  .btn-delete-runner:hover,
+  .btn-delete-runner:active,
+  .race-clock-actions button:hover,
+  .race-clock-actions button:active {
+    transform: none;
+  }
+
+}
+
+
+/* ==========================================
+   DISEÑO RESPONSIVO - TABLETS
+   ========================================== */
+
+@media (max-width: 760px) {
+
+  .auth,
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .brand {
+    padding: 30px;
+  }
+
+  .brand h1 {
+    font-size: 34px;
+  }
+
+  .brand small {
+    margin-top: 15px;
+  }
+
+  .workspace {
+    padding: 18px;
+  }
+
+  .tiles,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  aside {
+    gap: 5px;
+  }
+
+  .bottom {
+    margin-top: 10px;
+  }
+
+  .race-empty {
+    min-height: 260px;
+    padding: 24px 18px;
+  }
+
+  .race-empty h2 {
+    font-size: 21px;
+  }
+
+  .table {
+    padding: 12px;
+  }
+
+  .table th,
+  .table td {
+    padding: 12px 10px;
+  }
+
+  .race-clock-actions button {
+    flex: 1;
+    min-width: 90px;
+  }
+
+  .btn-delete-runner {
+    padding: 9px 12px;
+  }
+
+  .eventcard img,
+  .posterblank {
+    height: 300px;
+  }
+
+}
+
+
+/* ==========================================
+   DISEÑO RESPONSIVO - CELULARES
+   ========================================== */
+
+@media (max-width: 480px) {
+
+  .race-confirm-body {
+    padding: 24px;
+  }
+
+  .race-confirm h2 {
+    font-size: 23px;
+  }
+
+  .race-confirm-actions button {
+    flex: 1;
+  }
+
+  .race-confirm-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+  }
+
+  .workspace {
+    padding: 14px;
+  }
+
+  .card {
+    padding: 24px;
+  }
+
+  .formside {
+    padding: 18px;
+  }
+
+  header {
+    flex-wrap: wrap;
+  }
+
+  article,
+  .panel {
+    padding: 16px;
+  }
+
+  .eventcard {
+    padding: 0;
+  }
+
+  .eventcards {
+    grid-template-columns: 1fr;
+  }
+
+  .eventcard img,
+  .posterblank {
+    height: 280px;
+  }
+
+}/* Professional preview */
+body{background:#f5f7fa;color:#172b27}.shell{grid-template-columns:248px minmax(0,1fr)}.shell>aside{background:#092d25;padding:26px 16px;gap:5px;position:sticky;top:0;height:100vh;overflow:auto}.shell>aside .mark{padding:12px 10px 22px;font-size:20px}.shell>aside>small{padding:8px 10px;font-size:10px}.nav{display:flex;align-items:center;gap:12px;border-radius:10px;padding:12px}.nav-icon{width:22px;text-align:center;font-size:18px}.nav.active{background:#167b58;box-shadow:0 4px 12px #0002}.bottom{padding:15px 8px;border-top:1px solid #ffffff22}.workspace{padding:30px clamp(20px,3vw,48px)}.workspace>h1{font-size:32px;margin:26px 0}.workspace header{color:#60756d}.pro-hero{display:flex;justify-content:space-between;align-items:center;overflow:hidden;border-radius:22px;padding:34px;background:linear-gradient(115deg,#07382b,#087b55);color:white;min-height:210px}.pro-hero small{color:#b4e6cf}.pro-hero h2{font-size:clamp(28px,4vw,46px);margin:12px 0}.pro-hero p{color:#d6f1e4}.pro-hero button{background:white;color:#07573e}.pro-hero-mark{font-size:100px;font-weight:900;line-height:1;color:#ffffff30;transform:rotate(-8deg)}.pro-hero-mark span{display:block;font-size:13px;letter-spacing:4px}.pro-section{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px}.pro-section h2{font-size:21px}.pro-refresh{background:white;color:#087b55;border:1px solid #dce6df}.pro-kpis,.pro-races{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px}.pro-kpis article,.pro-races article{margin:0;box-shadow:0 5px 18px #143a2410}.pro-kpis article{display:grid;gap:10px}.pro-kpis strong{font-size:clamp(22px,2.5vw,32px)}.pro-kpi-icon{background:#e2f4eb;color:#087b55;width:38px;height:38px;display:grid;place-items:center;border-radius:11px;font-size:20px}.pro-races{grid-template-columns:repeat(auto-fit,minmax(235px,1fr))}.pro-race-top,.pro-progress-label{display:flex;justify-content:space-between;align-items:center;gap:8px}.pro-races progress{width:100%;height:9px;accent-color:#087b55}.pro-races h3{margin-bottom:4px}.pro-races p{color:#657a70}.pro-races .badge{font-size:12px}.table,.panel{box-shadow:0 5px 20px #143a2408}@media(max-width:800px){.shell{grid-template-columns:1fr}.shell>aside{position:static;height:auto;display:flex;flex-direction:row;flex-wrap:wrap}.shell>aside .mark{width:100%;padding:8px}.shell>aside>small{display:none}.shell>aside .bottom{width:100%}.pro-hero-mark{display:none}.workspace{padding:18px}.pro-hero{padding:24px}}
+
+.selected-race-btn {
+  background: #064e38;
+  color: white;
+  box-shadow: 0 0 0 3px #087b5525;
+}
+
+.eventcard-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.eventcard-actions button {
+  transition: all .2s ease;
+}
+
+.eventcard-actions button:hover {
+  transform: translateY(-2px);
+}
+.race-edit-form {
+  border: 1px solid #b8dccc;
+  border-left: 5px solid #087b55;
+  padding: 28px;
+  margin: 25px 0;
+  animation: editAppear .2s ease;
+}
+
+.race-edit-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.race-edit-close {
+  background: #fce8e5;
+  color: #b42318;
+  font-size: 24px;
+}
+
+.race-edit-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.race-edit-cancel {
+  background: #e9efeb;
+  color: #172c26;
+}
+
+.edit-race-btn {
+  background: #126c50;
+}
+
+.select-race-btn {
+  background: #087b55;
+}
+
+@keyframes editAppear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Vista independiente de edición */
+.race-edit-page { max-width: 1000px; margin: 0 auto; }
+.race-edit-page .race-edit-form { gap: 20px; }
+.race-edit-page .race-edit-heading p { color: #657a70; }
+.race-edit-page .race-edit-actions { flex-wrap: wrap; }
+.race-edit-page .race-edit-cancel:hover:not(:disabled) { background: #dce6df; color: #172c26; }
+@media (prefers-reduced-motion: reduce) { .race-edit-form { animation: none; } }
+
+/* Ventana modal de edición de carrera */
+.race-edit-dialog { position: fixed; inset: 0; margin: auto; width: min(760px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 1px solid #dce6df; border-radius: 22px; background: white; color: #172c26; overflow: auto; box-shadow: 0 24px 90px #092e2540; }
+.race-edit-dialog::backdrop { background: #092e2580; backdrop-filter: blur(4px); }
+.race-edit-dialog .race-edit-form { margin: 0; border: 0; border-radius: 0; box-shadow: none; gap: 18px; padding: 28px; animation: none; }
+.race-edit-dialog > .error, .race-edit-dialog > .notice { margin: 18px 28px 0; }
+.race-edit-dialog .race-edit-heading p { color: #657a70; }
+.race-edit-dialog .race-edit-actions { flex-wrap: wrap; }
+.race-edit-dialog .race-edit-cancel:hover:not(:disabled) { background: #dce6df; color: #172c26; }
+@media (prefers-reduced-motion: no-preference) { .race-edit-dialog[open] { animation: race-dialog-in .18s ease-out; } }
+@media (max-width: 760px) { .race-edit-dialog .race-edit-form { padding: 20px; } }
+
+.poster-upload { display: grid; gap: 10px; min-width: 0; }
+.poster-upload label { margin: 0; }
+.poster-upload input[type=file] { width: 100%; }
+.poster-preview { width: 100%; max-height: 180px; object-fit: contain; background: #f4f7f5; border: 1px solid #dce6df; border-radius: 10px; }
+.awards-page .pro-kpis{margin:20px 0}.award-logo{width:100px;height:80px;object-fit:contain;border-radius:8px}.award-dialog{width:min(620px,calc(100% - 32px))}.award-dialog label{margin:12px 0}.award-dialog input,.award-dialog select{width:100%}.awards-page .table td button{margin:4px}.awards-page .pro-section{flex-wrap:wrap}
