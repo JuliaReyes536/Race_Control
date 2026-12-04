@@ -2,78 +2,303 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Timing } from './Timing';
 import { ConfirmDialog } from './ConfirmDialog';
 
-async function preparePoster(data: Record<string, FormDataEntryValue>) {
+// ==========================================
+// PROCESAMIENTO DE CARTELES
+// ==========================================
+
+async function preparePoster(
+  data: Record<string, FormDataEntryValue>
+) {
   const file = data.posterFile;
+
   delete data.posterFile;
-  if (!(file instanceof File) || !file.size) return data;
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
-    throw Error('Selecciona una imagen JPG, PNG o WEBP de hasta 10 MB.');
+
+  if (!(file instanceof File) || !file.size) {
+    return data;
   }
+
+  if (
+    !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+    file.size > 10 * 1024 * 1024
+  ) {
+    throw Error(
+      'Selecciona una imagen JPG, PNG o WEBP de hasta 10 MB.'
+    );
+  }
+
   const url = URL.createObjectURL(file);
+
   try {
     const img = new Image();
+
     img.src = url;
+
     await img.decode();
+
     const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
-    canvas.width = Math.max(1, Math.round(img.width * scale));
-    canvas.height = Math.max(1, Math.round(img.height * scale));
+
+    const scale = Math.min(
+      1,
+      1200 / Math.max(img.width, img.height)
+    );
+
+    canvas.width = Math.max(
+      1,
+      Math.round(img.width * scale)
+    );
+
+    canvas.height = Math.max(
+      1,
+      Math.round(img.height * scale)
+    );
+
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw Error('No se pudo procesar la imagen');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    for (const quality of [0.85, 0.7, 0.5, 0.3]) {
-      const poster = canvas.toDataURL('image/jpeg', quality);
-      if (poster.length <= 600000) { data.poster = poster; return data; }
+
+    if (!ctx) {
+      throw Error('No se pudo procesar la imagen');
     }
-    throw Error('La imagen es demasiado compleja. Selecciona una imagen más pequeña.');
-  } finally { URL.revokeObjectURL(url); }
+
+    ctx.fillStyle = '#ffffff';
+
+    ctx.fillRect(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    ctx.drawImage(
+      img,
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    for (const quality of [0.85, 0.7, 0.5, 0.3]) {
+      const poster = canvas.toDataURL(
+        'image/jpeg',
+        quality
+      );
+
+      if (poster.length <= 600000) {
+        data.poster = poster;
+
+        return data;
+      }
+    }
+
+    throw Error(
+      'La imagen es demasiado compleja. Selecciona una imagen más pequeña.'
+    );
+
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
-function PosterField({ current = '' }: { current?: string }) {
+// ==========================================
+// COMPONENTE PARA SUBIR CARTELES
+// ==========================================
+
+function PosterField({
+  current = ''
+}: {
+  current?: string;
+}) {
+
   const [preview, setPreview] = useState(current);
+
   const [choice, setChoice] = useState(current);
+
   const input = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
+
+    setChoice(current);
+    setPreview(current);
+
     const form = input.current?.form;
-    const reset = () => { setChoice(current); setPreview(current); };
+
+    const reset = () => {
+      setChoice(current);
+      setPreview(current);
+    };
+
     form?.addEventListener('reset', reset);
-    return () => form?.removeEventListener('reset', reset);
+
+    return () =>
+      form?.removeEventListener('reset', reset);
+
   }, [current]);
-  useEffect(() => () => { if (preview.startsWith('blob:')) URL.revokeObjectURL(preview); }, [preview]);
-  return <div className="poster-upload">
-    <label>Cartel del evento
-      <select name="poster" value={choice} onChange={e => {
-        const value = e.target.value;
-        setChoice(value);
-        if (input.current) input.current.value = '';
-        setPreview(value);
-      }}>
-        <option value="">Sin cartel</option>
-        <option value="/events/5k.jpg">Cartel 5K</option>
-        <option value="/events/vida.jpg">Cartel Vida y Muerte</option>
-        {current && !['/events/5k.jpg', '/events/vida.jpg'].includes(current) && <option value={current}>Conservar cartel actual</option>}
-      </select>
-    </label>
-    <label>Subir imagen personalizada
-      <input ref={input} name="posterFile" type="file" accept="image/jpeg,image/png,image/webp" onChange={e => {
-        const file = e.target.files?.[0];
-        setPreview(file ? URL.createObjectURL(file) : choice);
-      }} />
-    </label>
-    <small>JPG, PNG o WEBP · máximo 10 MB. La imagen subida sustituye al cartel seleccionado.</small>
-    {preview && <img className="poster-preview" src={preview} alt="Vista previa del cartel" />}
-  </div>;
+
+  useEffect(() => {
+
+    return () => {
+
+      if (preview.startsWith('blob:')) {
+        URL.revokeObjectURL(preview);
+      }
+
+    };
+
+  }, [preview]);
+
+  return (
+
+    <div className="poster-upload">
+
+      <label>
+
+        Cartel del evento
+
+        <select
+          name="poster"
+          value={choice}
+          onChange={e => {
+
+            const value = e.target.value;
+
+            setChoice(value);
+
+            if (input.current) {
+              input.current.value = '';
+            }
+
+            setPreview(value);
+
+          }}
+        >
+
+          <option value="">
+            Sin cartel
+          </option>
+
+          <option value="/events/5k.jpg">
+            Cartel 5K
+          </option>
+
+          <option value="/events/vida.jpg">
+            Cartel Vida y Muerte
+          </option>
+
+          {current &&
+            ![
+              '/events/5k.jpg',
+              '/events/vida.jpg'
+            ].includes(current) && (
+
+              <option value={current}>
+                Conservar cartel actual
+              </option>
+
+            )}
+
+        </select>
+
+      </label>
+
+      <label>
+
+        Subir imagen personalizada
+
+        <input
+          ref={input}
+          name="posterFile"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={e => {
+
+            const file = e.target.files?.[0];
+
+            setPreview(
+              file
+                ? URL.createObjectURL(file)
+                : choice
+            );
+
+          }}
+        />
+
+      </label>
+
+      <small>
+        JPG, PNG o WEBP · máximo 10 MB.
+        La imagen subida sustituye al cartel seleccionado.
+      </small>
+
+      {preview && (
+
+        <img
+          className="poster-preview"
+          src={preview}
+          alt="Vista previa del cartel"
+        />
+
+      )}
+
+    </div>
+
+  );
+
 }
+
+// ==========================================
+// PATROCINADORES PREDETERMINADOS
+// ==========================================
 
 const sponsors = [
+
   'Sin patrocinador',
   'Club Runners Xicotepec (ejemplo)',
   'Deportes Sierra Norte (ejemplo)',
   'Café de la Sierra (ejemplo)',
   'UTXJ (ejemplo)'
+
 ];
+
+// ==========================================
+// NOMBRES DE ROLES
+// ==========================================
+
+const roleLabels: Record<string, string> = {
+
+  superadmin: 'Superadministrador',
+  organizador: 'Organizador',
+  recepcion: 'Recepción',
+  cajero: 'Cajero',
+  juez: 'Juez'
+
+};
+
+// ==========================================
+// ESTADOS DE LAS CARRERAS
+// ==========================================
+
+const raceStatusLabels: Record<string, string> = {
+
+  abierta: 'Inscripciones abiertas',
+  cerrada: 'Inscripciones cerradas',
+  finalizada: 'Finalizada',
+  cancelada: 'Cancelada'
+
+};
+
+// ==========================================
+// ESTADOS DE ASISTENCIA
+// ==========================================
+
+const attendanceLabels: Record<string, string> = {
+
+  pendiente: 'Pendiente',
+  presente: 'Presente',
+  ausente: 'Ausente'
+
+};
+
+// ==========================================
+// COMPONENTE PRINCIPAL
+// ==========================================
 
 export function Events({
   user,
@@ -86,25 +311,71 @@ export function Events({
 }) {
 
   const [races, R] = useState<any[]>([]);
+
   const [selected, I] = useState(0);
+
   const [entries, E] = useState<any[]>([]);
+
   const [staff, S] = useState<any[]>([]);
+
   const [assigned, A] = useState<any[]>([]);
+
   const [payments, P] = useState<any[]>([]);
+
   const [msg, M] = useState('');
+
   const [busy, B] = useState(false);
+
   const [isError, setIsError] = useState(false);
 
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [selectedRunner, setSelectedRunner] = useState<any>(null);
+  const [loadingRaces, setLoadingRaces] = useState(true);
 
-  const [confirmDeleteRace, setConfirmDeleteRace] = useState(false);
-  const [selectedRaceForDelete, setSelectedRaceForDelete] = useState<any>(null);
-  const [editingRace, setEditingRace] = useState<any>(null);
-  const editDialog = useRef<HTMLDialogElement>(null);
+  const [loadingDetails, setLoadingDetails] = useState(false);
+
+  const [detailsError, setDetailsError] = useState('');
+
+  const [registrationError, setRegistrationError] = useState('');
+
+  const [registrationNotice, setRegistrationNotice] = useState('');
+
+  const [search, setSearch] = useState('');
+
+  const [attendanceFilter, setAttendanceFilter] = useState('todos');
+
+  const [confirmDelete, setConfirmDelete] =
+    useState(false);
+
+  const [selectedRunner, setSelectedRunner] =
+    useState<any>(null);
+
+  const [confirmDeleteRace, setConfirmDeleteRace] =
+    useState(false);
+
+  const [
+    selectedRaceForDelete,
+    setSelectedRaceForDelete
+  ] = useState<any>(null);
+
+  const [editingRace, setEditingRace] =
+    useState<any>(null);
+
+  const editDialog =
+    useRef<HTMLDialogElement>(null);
+
+  const operationLock = useRef(false);
+
+  const detailsRequest = useRef(0);
+
+  const racesRequest = useRef(0);
+
+  // ==========================================
+  // PERMISOS DE USUARIO
+  // ==========================================
 
   const role = user.role;
-  const isSuperadmin = role === 'superadmin';
+
+  const isSuperadmin =
+    role === 'superadmin';
 
   const admin = [
     'superadmin',
@@ -114,62 +385,274 @@ export function Events({
   const can = (...rs: string[]) =>
     isSuperadmin || rs.includes(role);
 
+  const canRegister = can(
+    'organizador',
+    'recepcion'
+  );
+
+  const canAttendance = can(
+    'organizador',
+    'recepcion'
+  );
+
+  const canCollect = can('cajero');
+
+  const canFinancial = can(
+    'organizador',
+    'cajero'
+  );
+
+  const canCompetition = can(
+    'organizador',
+    'recepcion',
+    'juez'
+  );
+
+  const canViewEntries = can(
+    'organizador',
+    'recepcion',
+    'cajero',
+    'juez'
+  );
+
+  // ==========================================
+  // CARRERA ACTIVA
+  // ==========================================
+
   const r = races.find(
-  x => Number(x.id) === Number(selected)
-);
+    x => Number(x.id) === Number(selected)
+  );
+
+  const registrationOpen =
+    r?.status === 'abierta';
 
   const money = (n: number) =>
     new Intl.NumberFormat('es-MX', {
       style: 'currency',
       currency: 'MXN'
-    }).format(n / 100);
+    }).format((Number(n) || 0) / 100);
 
   // ==========================================
   // CARGAR CARRERAS
   // ==========================================
 
   async function load() {
-  const list = await api('races');
 
-  R(list);
+    const request = ++racesRequest.current;
 
-  if (!list.some((x: any) => Number(x.id) === Number(selected))) {
-    I(Number(list[0]?.id || 0));
+    setLoadingRaces(true);
+
+    try {
+
+      const result = await api('races');
+
+      if (request !== racesRequest.current) {
+        return;
+      }
+
+      const list = Array.isArray(result)
+        ? result
+        : [];
+
+      R(list);
+
+      I(previous => {
+
+        const exists = list.some(
+          (x: any) =>
+            Number(x.id) === Number(previous)
+        );
+
+        return exists
+          ? previous
+          : Number(list[0]?.id || 0);
+
+      });
+
+    } finally {
+
+      if (request === racesRequest.current) {
+        setLoadingRaces(false);
+      }
+
+    }
+
   }
-}
 
-function selectRace(id: number) {
-  I(Number(id));
-  M('');
-  setIsError(false);
-}
   // ==========================================
-  // CARGAR INFORMACIÓN
+  // LIMPIAR MENSAJES
   // ==========================================
 
-  async function details() {
+  function clearMessages() {
+
+    M('');
+    setIsError(false);
+    setRegistrationError('');
+    setRegistrationNotice('');
+    setDetailsError('');
+
+  }
+
+  // ==========================================
+  // SELECCIONAR CARRERA
+  // ==========================================
+
+  function selectRace(id: number) {
+
+    if (
+      busy ||
+      operationLock.current ||
+      Number(id) === Number(selected)
+    ) {
+      return;
+    }
+
+    detailsRequest.current++;
 
     E([]);
     P([]);
     A([]);
+    S([]);
 
-    if (!selected) return;
+    I(Number(id));
 
-    if (role !== 'observador') {
-      E(await api(`races/${selected}/entries`));
+    setSearch('');
+    setAttendanceFilter('todos');
+
+    clearMessages();
+
+    closeDeleteModal();
+    closeDeleteRaceModal();
+
+  }
+
+  // ==========================================
+  // CARGAR INFORMACIÓN DE LA CARRERA
+  // ==========================================
+
+  async function details(
+    raceId = selected,
+    currentPage = page
+  ) {
+
+    const request = ++detailsRequest.current;
+
+    setDetailsError('');
+
+    if (!raceId) {
+
+      E([]);
+      P([]);
+      A([]);
+      S([]);
+
+      setLoadingDetails(false);
+
+      return;
+
     }
 
-    if (admin) {
+    setLoadingDetails(true);
 
-      S(await api('staff'));
+    const needsEntries =
+      canViewEntries &&
+      [
+        'Inscripciones',
+        'Asistencia',
+        'Caja'
+      ].includes(currentPage);
 
-      A(await api(`races/${selected}/staff`));
+    const needsStaff =
+      admin && currentPage === 'Personal';
 
-    }
+    const needsPayments =
+      canFinancial && currentPage === 'Caja';
 
-    if (can('organizador', 'cajero')) {
+    try {
 
-      P(await api(`races/${selected}/payments`));
+      const [
+        entryResult,
+        staffResult,
+        assignedResult,
+        paymentResult
+      ] = await Promise.all([
+
+        needsEntries
+          ? api(`races/${raceId}/entries`)
+          : Promise.resolve([]),
+
+        needsStaff
+          ? api('staff')
+          : Promise.resolve([]),
+
+        needsStaff
+          ? api(`races/${raceId}/staff`)
+          : Promise.resolve([]),
+
+        needsPayments
+          ? api(`races/${raceId}/payments`)
+          : Promise.resolve([])
+
+      ]);
+
+      if (request !== detailsRequest.current) {
+        return;
+      }
+
+      E(
+        Array.isArray(entryResult)
+          ? entryResult
+          : []
+      );
+
+      S(
+        Array.isArray(staffResult)
+          ? staffResult.filter(
+              (x: any) => [
+                'recepcion',
+                'cajero',
+                'juez'
+              ].includes(x.role)
+            )
+          : []
+      );
+
+      // El backend devuelve id, no uid.
+
+      A(
+        Array.isArray(assignedResult)
+          ? assignedResult.filter(
+              (x: any) => [
+                'recepcion',
+                'cajero',
+                'juez'
+              ].includes(x.role)
+            )
+          : []
+      );
+
+      P(
+        Array.isArray(paymentResult)
+          ? paymentResult
+          : []
+      );
+
+    } catch (e: any) {
+
+      if (request === detailsRequest.current) {
+
+        setDetailsError(
+          e.message ||
+          'No se pudo cargar la información de la carrera.'
+        );
+
+      }
+
+    } finally {
+
+      if (request === detailsRequest.current) {
+        setLoadingDetails(false);
+      }
 
     }
 
@@ -181,30 +664,69 @@ function selectRace(id: number) {
 
   async function run(
     fn: () => Promise<any>,
-    successMessage = 'Operación completada'
+    successMessage = 'Operación completada',
+    registration = false
   ) {
+
+    if (operationLock.current) {
+      return false;
+    }
+
+    operationLock.current = true;
 
     B(true);
     M('');
     setIsError(false);
 
+    if (registration) {
+
+      setRegistrationError('');
+      setRegistrationNotice('');
+
+    }
+
     try {
 
-      await fn();
+      const result = await fn();
 
-      M(successMessage);
+      const message =
+        result?.message ||
+        successMessage;
+
+      if (registration) {
+
+        setRegistrationNotice(message);
+
+      } else {
+
+        M(message);
+
+      }
 
       return true;
 
     } catch (e: any) {
 
-      setIsError(true);
+      const message =
+        e.message ||
+        'No se pudo completar la operación.';
 
-      M(e.message || 'No se pudo completar la operación.');
+      if (registration) {
+
+        setRegistrationError(message);
+
+      } else {
+
+        setIsError(true);
+        M(message);
+
+      }
 
       return false;
 
     } finally {
+
+      operationLock.current = false;
 
       B(false);
 
@@ -218,15 +740,35 @@ function selectRace(id: number) {
 
   function canDeleteRunner(runner: any) {
 
-    if (busy || !admin) return false;
+    if (
+      busy ||
+      !admin ||
+      loadingDetails
+    ) {
+      return false;
+    }
 
-    if (isSuperadmin) return true;
+    if (isSuperadmin) {
+      return true;
+    }
 
-    if (runner.paid > 0) return false;
+    if (Number(runner.paid || 0) > 0) {
+      return false;
+    }
 
-    if (runner.delivered) return false;
+    if (
+      Number(runner.registered_laps || 0) > 0
+    ) {
+      return false;
+    }
 
-    if (r?.status === 'finalizada') return false;
+    if (runner.delivered) {
+      return false;
+    }
+
+    if (r?.status === 'finalizada') {
+      return false;
+    }
 
     return true;
 
@@ -238,8 +780,14 @@ function selectRace(id: number) {
       return 'Eliminar corredor';
     }
 
-    if (runner.paid > 0) {
+    if (Number(runner.paid || 0) > 0) {
       return 'El corredor tiene pagos registrados';
+    }
+
+    if (
+      Number(runner.registered_laps || 0) > 0
+    ) {
+      return 'El corredor tiene vueltas registradas';
     }
 
     if (runner.delivered) {
@@ -262,9 +810,20 @@ function selectRace(id: number) {
 
     await run(async () => {
 
-      await api(`entries/${id}`, 'DELETE');
+      const result = await api(
+        `entries/${id}`,
+        'DELETE'
+      );
+
+      E(previous =>
+        previous.filter(
+          x => Number(x.id) !== Number(id)
+        )
+      );
 
       await details();
+
+      return result;
 
     }, 'Corredor eliminado correctamente');
 
@@ -279,7 +838,6 @@ function selectRace(id: number) {
     if (!canDeleteRunner(runner)) return;
 
     setSelectedRunner(runner);
-
     setConfirmDelete(true);
 
   }
@@ -287,7 +845,6 @@ function selectRace(id: number) {
   function closeDeleteModal() {
 
     setConfirmDelete(false);
-
     setSelectedRunner(null);
 
   }
@@ -299,10 +856,23 @@ function selectRace(id: number) {
     let description =
       'Se eliminará la inscripción de este corredor. Esta acción no se puede deshacer.';
 
-    if (selectedRunner.paid > 0) {
+    if (Number(selectedRunner.paid || 0) > 0) {
 
       description +=
-        ` Atención: este corredor tiene ${money(selectedRunner.paid)} en pagos registrados. La eliminación está sujeta a las validaciones del servidor y no implica una devolución automática.`;
+        ` Atención: este corredor tiene ${money(
+          selectedRunner.paid
+        )} en pagos registrados. La eliminación está sujeta a las validaciones del servidor y no implica una devolución automática.`;
+
+    }
+
+    if (
+      Number(
+        selectedRunner.registered_laps || 0
+      ) > 0
+    ) {
+
+      description +=
+        ' El corredor tiene vueltas registradas.';
 
     }
 
@@ -329,33 +899,69 @@ function selectRace(id: number) {
   // ==========================================
 
   function openEditRace(race: any) {
+
     if (busy || !admin) return;
+
     setEditingRace({ ...race });
-    M('');
-    setIsError(false);
+
+    clearMessages();
+
   }
 
   function closeEditRace() {
+
     setEditingRace(null);
-    M('');
-    setIsError(false);
+
+    clearMessages();
+
   }
 
-  async function saveRaceChanges(e: React.FormEvent<HTMLFormElement>) {
+  async function saveRaceChanges(
+    e: React.FormEvent<HTMLFormElement>
+  ) {
+
     e.preventDefault();
-    if (!editingRace || busy) return;
 
-    const formData = new FormData(e.currentTarget);
-    const data = Object.fromEntries(formData.entries());
-    if (!data.date && !editingRace.date) delete data.date;
+    if (!editingRace || busy || !admin) {
+      return;
+    }
 
-    const success = await run(async () => {
-      await api(`races/${editingRace.id}`, 'PATCH', await preparePoster(data));
-      await load();
+    const formData =
+      new FormData(e.currentTarget);
+
+    const data =
+      Object.fromEntries(formData.entries());
+
+    if (!data.date && !editingRace.date) {
+      delete data.date;
+    }
+
+    await run(async () => {
+
+      const result = await api(
+        `races/${editingRace.id}`,
+        'PATCH',
+        await preparePoster(data)
+      );
+
       setEditingRace(null);
-      }, 'Carrera actualizada correctamente');
 
-    if (!success) return;
+      try {
+
+        await load();
+
+      } catch {
+
+        setDetailsError(
+          'La carrera fue actualizada, pero no se pudo recargar la información.'
+        );
+
+      }
+
+      return result;
+
+    }, 'Carrera actualizada correctamente');
+
   }
 
   // ==========================================
@@ -380,11 +986,28 @@ function selectRace(id: number) {
 
   async function deleteRace(id: number) {
 
+    if (!admin || busy) return;
+
     const success = await run(async () => {
 
-      await api(`races/${id}`, 'DELETE');
+      const result = await api(
+        `races/${id}`,
+        'DELETE'
+      );
 
-      await load();
+      try {
+
+        await load();
+
+      } catch {
+
+        setDetailsError(
+          'La carrera fue eliminada, pero no se pudo actualizar el listado.'
+        );
+
+      }
+
+      return result;
 
     }, 'Carrera eliminada correctamente');
 
@@ -407,48 +1030,327 @@ function selectRace(id: number) {
   }
 
   // ==========================================
+  // VALIDAR INSCRIPCIÓN
+  // ==========================================
+
+  function validateRegistration(
+    data: Record<string, FormDataEntryValue>
+  ) {
+
+    if (!canRegister) {
+
+      throw Error(
+        'No tienes permiso para registrar corredores.'
+      );
+
+    }
+
+    if (!r || !registrationOpen) {
+
+      throw Error(
+        'Las inscripciones de esta carrera están cerradas.'
+      );
+
+    }
+
+    const name = String(
+      data.name ?? ''
+    ).trim();
+
+    const bib = String(
+      data.bib ?? ''
+    ).trim();
+
+    const matricula = String(
+      data.matricula ?? ''
+    ).trim();
+
+    const sponsor = String(
+      data.sponsor || 'Sin patrocinador'
+    ).trim();
+
+    if (!name || name.length > 120) {
+
+      throw Error(
+        'Ingresa un nombre válido para el corredor.'
+      );
+
+    }
+
+    if (!bib || bib.length > 30) {
+
+      throw Error(
+        'Ingresa un número de dorsal válido.'
+      );
+
+    }
+
+    if (!matricula || matricula.length > 40) {
+
+      throw Error(
+        'Ingresa una matrícula o identificador válido.'
+      );
+
+    }
+
+    if (!sponsor || sponsor.length > 120) {
+
+      throw Error(
+        'El patrocinador no es válido.'
+      );
+
+    }
+
+    const duplicateBib = entries.find(
+      x => String(x.bib) === bib
+    );
+
+    if (duplicateBib) {
+
+      throw Error(
+        `El dorsal ${bib} ya está asignado a ${duplicateBib.name}.`
+      );
+
+    }
+
+    const duplicateMatricula = entries.find(
+      x => String(x.matricula) === matricula
+    );
+
+    if (duplicateMatricula) {
+
+      throw Error(
+        `La matrícula ${matricula} ya está registrada en esta carrera.`
+      );
+
+    }
+
+    return {
+      name,
+      bib,
+      matricula,
+      sponsor
+    };
+
+  }
+
+  // ==========================================
+  // ACTUALIZAR ASISTENCIA
+  // ==========================================
+
+  async function updateAttendance(
+    runner: any,
+    attendance: string
+  ) {
+
+    if (
+      !canAttendance ||
+      busy ||
+      loadingDetails ||
+      operationLock.current
+    ) {
+      return;
+    }
+
+    if (![
+      'pendiente',
+      'presente',
+      'ausente'
+    ].includes(attendance)) {
+      return;
+    }
+
+    await run(async () => {
+
+      const result = await api(
+        `entries/${runner.id}/attendance`,
+        'PATCH',
+        { attendance }
+      );
+
+      E(previous =>
+        previous.map(x =>
+          Number(x.id) === Number(runner.id)
+            ? {
+                ...x,
+                attendance,
+                receptor: user.name
+              }
+            : x
+        )
+      );
+
+      await details();
+
+      return result;
+
+    }, `Asistencia de ${runner.name} actualizada correctamente`);
+
+  }
+
+  // ==========================================
+  // ENTREGAR DORSAL - CORREGIDO
+  // ==========================================
+
+  async function deliverBib(runner: any) {
+
+    if (
+      !canAttendance ||
+      busy ||
+      loadingDetails ||
+      operationLock.current ||
+      !r
+    ) {
+      return;
+    }
+
+    await run(async () => {
+
+      if (runner.delivered) {
+
+        throw Error(
+          'Este corredor ya recibió su dorsal.'
+        );
+
+      }
+
+      if (runner.attendance !== 'presente') {
+
+        throw Error(
+          'Confirma primero la asistencia del corredor.'
+        );
+
+      }
+
+      const paid = Number(runner.paid || 0);
+
+      const fee = Number(r.fee || 0);
+
+      if (paid < fee) {
+
+        throw Error(
+          `El corredor tiene un adeudo pendiente de ${money(fee - paid)}.`
+        );
+
+      }
+
+      // Registrar entrega en el servidor.
+
+      const result = await api(
+        `entries/${runner.id}/bib`,
+        'POST',
+        {}
+      );
+
+      // Actualizar inmediatamente el corredor
+      // después de recibir la confirmación del servidor.
+
+      E(previous =>
+        previous.map(x =>
+          Number(x.id) === Number(runner.id)
+            ? {
+                ...x,
+                delivered: 1
+              }
+            : x
+        )
+      );
+
+      // Consultar nuevamente los datos oficiales.
+
+      await details();
+
+      return result;
+
+    }, `Dorsal ${runner.bib} entregado correctamente a ${runner.name}.`);
+
+  }
+
+  // ==========================================
   // EFECTOS
   // ==========================================
 
   useEffect(() => {
 
+    clearMessages();
+
     load().catch(e => {
 
       setIsError(true);
 
-      M(e.message);
+      M(
+        e.message ||
+        'No se pudieron cargar las carreras.'
+      );
 
     });
 
-  }, []);
+    return () => {
+      racesRequest.current++;
+    };
+
+  }, [page, user.id, role]);
 
   useEffect(() => {
 
     closeDeleteModal();
 
-    details().catch(e => {
+    E([]);
+    P([]);
+    A([]);
+    S([]);
 
-      setIsError(true);
+    setSearch('');
+    setAttendanceFilter('todos');
 
-      M(e.message);
+    details(selected, page);
 
-    });
+    return () => {
+      detailsRequest.current++;
+    };
 
-  }, [selected]);
+  }, [selected, page, user.id, role]);
 
   useEffect(() => {
-    if (page !== 'Carreras') setEditingRace(null);
+
+    if (page !== 'Carreras') {
+      setEditingRace(null);
+    }
+
+    closeDeleteModal();
+    closeDeleteRaceModal();
+
   }, [page]);
 
   useEffect(() => {
+
     const dialog = editDialog.current;
-    if (!editingRace || !dialog || page !== 'Carreras') return;
-    const previous = document.activeElement as HTMLElement | null;
-    if (!dialog.open) dialog.showModal();
+
+    if (
+      !editingRace ||
+      !dialog ||
+      page !== 'Carreras'
+    ) {
+      return;
+    }
+
+    const previous =
+      document.activeElement as HTMLElement | null;
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+
     return () => {
-      if (dialog.open) dialog.close();
+
+      if (dialog.open) {
+        dialog.close();
+      }
+
       previous?.focus();
+
     };
+
   }, [editingRace, page]);
 
   // ==========================================
@@ -462,112 +1364,450 @@ function selectRace(id: number) {
 
     e.preventDefault();
 
+    if (busy || operationLock.current) {
+      return;
+    }
+
     const f = e.currentTarget;
 
     const d = Object.fromEntries(
       new FormData(f)
     );
 
+    const isRegistration =
+      /^races\/\d+\/entries$/.test(path);
+
+    const isPayment =
+      /^entries\/\d+\/payments$/.test(path);
+
+    const isStaff =
+      /^races\/\d+\/staff$/.test(path);
+
     run(async () => {
 
-      await api(path, 'POST', path === 'races' ? await preparePoster(d) : d);
+      let payload: any = d;
+
+      if (path === 'races') {
+
+        if (!admin) {
+
+          throw Error(
+            'No tienes permiso para crear carreras.'
+          );
+
+        }
+
+        payload = await preparePoster(d);
+
+      }
+
+      if (isRegistration) {
+
+        payload = validateRegistration(d);
+
+      }
+
+      if (isPayment) {
+
+        if (!canCollect) {
+
+          throw Error(
+            'No tienes permiso para registrar pagos.'
+          );
+
+        }
+
+        const amount = Number(d.amount);
+
+        if (!Number.isFinite(amount) || amount <= 0) {
+
+          throw Error(
+            'Ingresa un importe válido.'
+          );
+
+        }
+
+        if (![
+          'efectivo',
+          'transferencia',
+          'tarjeta'
+        ].includes(String(d.method))) {
+
+          throw Error(
+            'Selecciona un método de pago válido.'
+          );
+
+        }
+
+      }
+
+      // ======================================
+      // ASIGNACIÓN DE PERSONAL - CORREGIDO
+      // ======================================
+
+      if (isStaff) {
+
+        if (!admin) {
+
+          throw Error(
+            'No tienes permiso para asignar personal.'
+          );
+
+        }
+
+        const uid = Number(d.uid);
+
+        if (!Number.isSafeInteger(uid) || uid <= 0) {
+
+          throw Error(
+            'Selecciona un responsable.'
+          );
+
+        }
+
+        // El identificador del usuario asignado
+        // es id, no uid.
+
+        if (assigned.some(
+          x => Number(x.id) === uid
+        )) {
+
+          throw Error(
+            'Este usuario ya está asignado a la carrera.'
+          );
+
+        }
+
+        const availableUser = staff.find(
+          x => Number(x.id) === uid
+        );
+
+        if (!availableUser) {
+
+          throw Error(
+            'El usuario seleccionado no está disponible.'
+          );
+
+        }
+
+        payload = {
+          uid
+        };
+
+      }
+
+      const result = await api(
+        path,
+        'POST',
+        payload
+      );
 
       f.reset();
 
-      await load();
+      if (path === 'races') {
 
-      await details();
+        try {
 
-    });
+          await load();
+
+        } catch {
+
+          setDetailsError(
+            'La carrera fue creada, pero no se pudo actualizar el listado.'
+          );
+
+        }
+
+      } else {
+
+        await details();
+
+      }
+
+      return result;
+
+    },
+
+      isRegistration
+        ? 'Corredor registrado correctamente'
+        : isPayment
+          ? 'Pago registrado correctamente'
+          : isStaff
+            ? 'Personal asignado correctamente'
+            : 'Carrera creada correctamente',
+
+      isRegistration
+
+    );
 
   };
+
+  // ==========================================
+  // FILTRAR CORREDORES
+  // ==========================================
+
+  const filteredEntries = entries.filter(x => {
+
+    const query = search.trim().toLowerCase();
+
+    const matchesSearch =
+      !query ||
+      String(x.name || '').toLowerCase().includes(query) ||
+      String(x.bib || '').toLowerCase().includes(query) ||
+      String(x.matricula || '').toLowerCase().includes(query) ||
+      String(x.sponsor || '').toLowerCase().includes(query);
+
+    const matchesAttendance =
+      attendanceFilter === 'todos' ||
+      x.attendance === attendanceFilter;
+
+    return matchesSearch && matchesAttendance;
+
+  });
+
+  // ==========================================
+  // ESTADÍSTICAS
+  // ==========================================
+
+  const totalPresent = entries.filter(
+    x => x.attendance === 'presente'
+  ).length;
+
+  const totalAbsent = entries.filter(
+    x => x.attendance === 'ausente'
+  ).length;
+
+  const totalPending = entries.filter(
+    x => x.attendance === 'pendiente'
+  ).length;
+
+  const totalDelivered = entries.filter(
+    x => !!x.delivered
+  ).length;
+
+  const totalCollected = entries.reduce(
+    (n, x) => n + Number(x.paid || 0),
+    0
+  );
+
+  // ==========================================
+  // INTERFAZ PRINCIPAL
+  // ==========================================
 
   return (
 
     <section>
 
-      {page === 'Carreras' && editingRace && admin && (
-        <dialog ref={editDialog} className="race-edit-dialog" aria-labelledby="race-edit-title"
-          onCancel={e => { e.preventDefault(); if (!busy) closeEditRace(); }}>
-          {msg && <p role={isError ? 'alert' : 'status'} className={isError ? 'error' : 'notice'}>{msg}</p>}
-            <form
-              key={editingRace.id}
-              className="panel grid race-edit-form"
-              onSubmit={saveRaceChanges}
+      {/* ======================================
+          MODAL PARA EDITAR CARRERA
+      ====================================== */}
+
+      {page === 'Carreras' &&
+        editingRace &&
+        admin && (
+
+        <dialog
+          ref={editDialog}
+          className="race-edit-dialog"
+          aria-labelledby="race-edit-title"
+          onCancel={e => {
+
+            e.preventDefault();
+
+            if (!busy) {
+              closeEditRace();
+            }
+
+          }}
+        >
+
+          {msg && (
+
+            <p
+              role={isError ? 'alert' : 'status'}
+              className={isError ? 'error' : 'notice'}
             >
-              <div className="race-edit-heading">
-                <div>
-                  <span className="eyebrow">ADMINISTRACIÓN DE COMPETENCIAS</span>
-                  <h2 id="race-edit-title">Editar carrera</h2>
-                  <p>Modifica los datos del evento seleccionado.</p>
-                </div>
-                <button
-                  type="button"
-                  className="race-edit-close"
-                  onClick={closeEditRace}
-                  disabled={busy}
-                  aria-label="Cerrar edición"
-                >
-                  ×
-                </button>
+              {msg}
+            </p>
+
+          )}
+
+          <form
+            key={editingRace.id}
+            className="panel grid race-edit-form"
+            onSubmit={saveRaceChanges}
+          >
+
+            <div className="race-edit-heading">
+
+              <div>
+
+                <span className="eyebrow">
+                  ADMINISTRACIÓN DE COMPETENCIAS
+                </span>
+
+                <h2 id="race-edit-title">
+                  Editar carrera
+                </h2>
+
+                <p>
+                  Modifica los datos del evento seleccionado.
+                </p>
+
               </div>
 
-              <label>
-                Nombre de la carrera
-                <input name="name" defaultValue={editingRace.name || ''} maxLength={120} required />
-              </label>
+              <button
+                type="button"
+                className="race-edit-close"
+                onClick={closeEditRace}
+                disabled={busy}
+                aria-label="Cerrar edición"
+              >
+                ×
+              </button>
 
-              <label>
-                Fecha
-                <input name="date" type="date" defaultValue={editingRace.date || ''} required={!!editingRace.date} />
-              </label>
+            </div>
 
-              <label>
-                Lugar
-                <input name="place" defaultValue={editingRace.place || ''} maxLength={160} required />
-              </label>
+            <label>
 
-              <label>
-                Cuota de inscripción (MXN)
-                <input
-                  name="fee"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  defaultValue={(Number(editingRace.fee || 0) / 100).toFixed(2)}
-                  required
-                />
-              </label>
+              Nombre de la carrera
 
-              <label>
-                Número de vueltas
-                <input name="laps" type="number" min="1" max="100" defaultValue={editingRace.laps || 1} required />
-              </label>
+              <input
+                name="name"
+                defaultValue={editingRace.name || ''}
+                maxLength={120}
+                required
+              />
 
-              <PosterField current={editingRace.poster || ''} />
+            </label>
 
-              <label>
-                Estado de la carrera
-                <select name="status" defaultValue={editingRace.status || 'abierta'}>
-                  {['abierta', 'cerrada', 'finalizada', 'cancelada'].map(status => (
-                    <option key={status} value={status}>{status}</option>
-                  ))}
-                </select>
-              </label>
+            <label>
 
-              <div className="race-edit-actions">
-                <button type="button" className="race-edit-cancel" onClick={closeEditRace} disabled={busy}>
-                  Cancelar
-                </button>
-                <button type="submit" disabled={busy}>
-                  {busy ? 'Guardando…' : 'Guardar cambios'}
-                </button>
-              </div>
-            </form>
+              Fecha
+
+              <input
+                name="date"
+                type="date"
+                defaultValue={editingRace.date || ''}
+                required={!!editingRace.date}
+              />
+
+            </label>
+
+            <label>
+
+              Lugar
+
+              <input
+                name="place"
+                defaultValue={editingRace.place || ''}
+                maxLength={160}
+                required
+              />
+
+            </label>
+
+            <label>
+
+              Cuota de inscripción (MXN)
+
+              <input
+                name="fee"
+                type="number"
+                min="0"
+                max="1000000"
+                step="0.01"
+                defaultValue={
+                  (
+                    Number(editingRace.fee || 0) / 100
+                  ).toFixed(2)
+                }
+                required
+              />
+
+            </label>
+
+            <label>
+
+              Número de vueltas
+
+              <input
+                name="laps"
+                type="number"
+                min="1"
+                max="100"
+                defaultValue={editingRace.laps || 1}
+                required
+              />
+
+            </label>
+
+            <PosterField
+              current={editingRace.poster || ''}
+            />
+
+            <label>
+
+              Estado de la carrera
+
+              <select
+                name="status"
+                defaultValue={
+                  editingRace.status || 'abierta'
+                }
+              >
+
+                {[
+                  'abierta',
+                  'cerrada',
+                  'finalizada',
+                  'cancelada'
+                ].map(status => (
+
+                  <option
+                    key={status}
+                    value={status}
+                  >
+                    {raceStatusLabels[status]}
+                  </option>
+
+                ))}
+
+              </select>
+
+            </label>
+
+            <div className="race-edit-actions">
+
+              <button
+                type="button"
+                className="race-edit-cancel"
+                onClick={closeEditRace}
+                disabled={busy}
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="submit"
+                disabled={busy}
+              >
+                {busy
+                  ? 'Guardando…'
+                  : 'Guardar cambios'}
+              </button>
+
+            </div>
+
+          </form>
+
         </dialog>
+
       )}
 
-      {/* MENSAJES DEL SISTEMA */}
+      {/* ======================================
+          MENSAJES DEL SISTEMA
+      ====================================== */}
 
       {msg && !editingRace && (
 
@@ -576,6 +1816,34 @@ function selectRace(id: number) {
           className={isError ? 'error' : 'notice'}
         >
           {msg}
+        </p>
+
+      )}
+
+      {detailsError && (
+
+        <div className="panel">
+
+          <p role="alert" className="error">
+            {detailsError}
+          </p>
+
+          <button
+            type="button"
+            disabled={busy || loadingDetails}
+            onClick={() => details()}
+          >
+            Reintentar consulta
+          </button>
+
+        </div>
+
+      )}
+
+      {loadingRaces && races.length === 0 && (
+
+        <p>
+          Cargando carreras disponibles…
         </p>
 
       )}
@@ -614,9 +1882,13 @@ function selectRace(id: number) {
 
                 <div>
 
-                  <small>{x.status}</small>
+                  <small>
+                    {raceStatusLabels[x.status] || x.status}
+                  </small>
 
-                  <h2>{x.name}</h2>
+                  <h2>
+                    {x.name}
+                  </h2>
 
                   <p>
                     {x.date || 'Fecha por definir'}
@@ -632,15 +1904,19 @@ function selectRace(id: number) {
 
                   <div className="eventcard-actions">
 
-                    <button
-                      type="button"
-                      disabled={busy || !admin}
-                      className="edit-race-btn"
-                      onClick={() => openEditRace(x)}
-                      title="Modificar nombre, fecha, lugar, cuota, vueltas y cartel"
-                    >
-                      ✎ Editar carrera
-                    </button>
+                    {admin && (
+
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="edit-race-btn"
+                        onClick={() => openEditRace(x)}
+                        title="Modificar nombre, fecha, lugar, cuota, vueltas y cartel"
+                      >
+                        ✎ Editar carrera
+                      </button>
+
+                    )}
 
                     <button
                       type="button"
@@ -650,22 +1926,32 @@ function selectRace(id: number) {
                           ? 'selected-race-btn'
                           : 'select-race-btn'
                       }
-                      aria-pressed={Number(selected) === Number(x.id)}
-                      onClick={() => selectRace(Number(x.id))}
+                      aria-pressed={
+                        Number(selected) === Number(x.id)
+                      }
+                      onClick={() =>
+                        selectRace(Number(x.id))
+                      }
                     >
+
                       {Number(selected) === Number(x.id)
                         ? '✓ Carrera activa'
                         : 'Usar esta carrera'}
+
                     </button>
 
                     {admin && (
+
                       <button
                         type="button"
                         className="btn-delete-runner"
                         disabled={busy}
-                        onClick={() => openDeleteRaceModal(x)}
+                        onClick={() =>
+                          openDeleteRaceModal(x)
+                        }
                         title="Eliminar carrera"
                       >
+
                         <svg
                           width="17"
                           height="17"
@@ -682,8 +1968,11 @@ function selectRace(id: number) {
                           <path d="M10 10v6" />
                           <path d="M14 10v6" />
                         </svg>
+
                         Eliminar carrera
+
                       </button>
+
                     )}
 
                   </div>
@@ -696,6 +1985,10 @@ function selectRace(id: number) {
 
           </div>
 
+          {/* ==================================
+              CREAR NUEVA CARRERA
+          ================================== */}
+
           {admin && (
 
             <form
@@ -703,40 +1996,65 @@ function selectRace(id: number) {
               onSubmit={e => form(e, 'races')}
             >
 
-              <h2>Nueva carrera</h2>
+              <h2>
+                Nueva carrera
+              </h2>
 
               <label>
+
                 Nombre
-                <input name="name" required />
+
+                <input
+                  name="name"
+                  maxLength={120}
+                  required
+                />
+
               </label>
 
               <label>
+
                 Fecha
+
                 <input
                   name="date"
                   type="date"
                   required
                 />
+
               </label>
 
               <label>
+
                 Lugar
-                <input name="place" required />
+
+                <input
+                  name="place"
+                  maxLength={120}
+                  required
+                />
+
               </label>
 
               <label>
+
                 Cuota MXN
+
                 <input
                   name="fee"
                   type="number"
                   min="0"
+                  max="1000000"
                   step=".01"
                   required
                 />
+
               </label>
 
               <label>
+
                 Vueltas
+
                 <input
                   name="laps"
                   type="number"
@@ -745,12 +2063,17 @@ function selectRace(id: number) {
                   defaultValue="1"
                   required
                 />
+
               </label>
 
               <PosterField />
 
               <button disabled={busy}>
-                Crear carrera
+
+                {busy
+                  ? 'Procesando…'
+                  : 'Crear carrera'}
+
               </button>
 
             </form>
@@ -767,23 +2090,69 @@ function selectRace(id: number) {
 
       {races.length > 0 && (
 
-        <label>
-          Carrera seleccionada
-          <select
-            value={selected}
-            disabled={busy}
-            onChange={e => selectRace(Number(e.target.value))}
+        <div className="panel">
+
+          <label>
+
+            Carrera seleccionada
+
+            <select
+              value={selected}
+              disabled={busy}
+              onChange={e =>
+                selectRace(Number(e.target.value))
+              }
+            >
+
+              {races.map(x => (
+
+                <option
+                  key={x.id}
+                  value={x.id}
+                >
+                  {x.name}
+                </option>
+
+              ))}
+
+            </select>
+
+          </label>
+
+          {r && (
+
+            <small>
+
+              {raceStatusLabels[r.status] || r.status}
+              {' · '}
+              {r.laps} vuelta(s)
+              {' · '}
+              {money(r.fee)}
+
+            </small>
+
+          )}
+
+          <button
+            type="button"
+            disabled={
+              busy ||
+              loadingRaces ||
+              loadingDetails
+            }
+            onClick={() =>
+              run(async () => {
+
+                await load();
+                await details();
+
+              }, 'Información actualizada')
+            }
           >
-            {races.map(x => (
-              <option
-                key={x.id}
-                value={x.id}
-              >
-                {x.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            Actualizar información
+          </button>
+
+        </div>
 
       )}
 
@@ -791,11 +2160,12 @@ function selectRace(id: number) {
           SIN CARRERAS DISPONIBLES
       ====================================== */}
 
-      {races.length === 0 && (
+      {!loadingRaces && races.length === 0 && (
 
         <article className="race-empty">
 
           <div className="race-empty-icon">
+
             <svg
               width="32"
               height="32"
@@ -809,14 +2179,19 @@ function selectRace(id: number) {
               <path d="M5 21V3" />
               <path d="M5 4c5-5 9 5 15 0v11c-6 5-10-5-15 0" />
             </svg>
+
           </div>
 
-          <h2>No hay carreras disponibles</h2>
+          <h2>
+            No hay carreras disponibles
+          </h2>
 
           <p>
+
             {admin
               ? 'Crea una carrera para comenzar a gestionar el evento.'
               : 'Actualmente no tienes carreras disponibles. Contacta con el administrador para verificar tus asignaciones.'}
+
           </p>
 
           <button
@@ -834,280 +2209,565 @@ function selectRace(id: number) {
 
         <>
 
-          {/* ======================================
+          {/* ==================================
               COMPETENCIA
-          ====================================== */}
+          ================================== */}
 
-          {page === 'Competencia' && (
-            <Timing
-              key={r.id}
-              race={r}
-              api={api}
-              user={user}
-            />
-          )}
+          {page === 'Competencia' &&
+            canCompetition && (
 
-          {/* ======================================
+              <Timing
+                key={r.id}
+                race={r}
+                api={api}
+                user={user}
+              />
+
+            )}
+
+          {/* ==================================
               ESTADO DE INSCRIPCIONES
-          ====================================== */}
+          ================================== */}
 
-          {page === 'Carreras' && admin && (
-
-            <article>
-
-              <h2>Estado de inscripciones</h2>
-
-              <select
-                value={r.status}
-                disabled={busy}
-                onChange={e => {
-
-                  const status = e.target.value;
-
-                  run(async () => {
-
-                    await api(
-                      `races/${selected}`,
-                      'PATCH',
-                      { status }
-                    );
-
-                    await load();
-
-                  });
-
-                }}
-              >
-                {[
-                  'abierta',
-                  'cerrada',
-                  'finalizada',
-                  'cancelada'
-                ].map(x => (
-                  <option key={x}>
-                    {x}
-                  </option>
-                ))}
-              </select>
-
-            </article>
-
-          )}
-
-          {/* ======================================
-              PERSONAL
-          ====================================== */}
-
-          {page === 'Personal' && admin && (
-
-            <>
-
-              <form
-                className="panel"
-                onSubmit={e =>
-                  form(e, `races/${selected}/staff`)
-                }
-              >
-
-                <h2>Asignar responsable</h2>
-
-                <select name="uid" required>
-                  <option value="">
-                    Seleccionar usuario
-                  </option>
-
-                  {staff.map(x => (
-                    <option
-                      key={x.id}
-                      value={x.id}
-                    >
-                      {x.name} · {x.role}
-                    </option>
-                  ))}
-                </select>
-
-                <button disabled={busy}>
-                  Asignar
-                </button>
-
-              </form>
+          {page === 'Carreras' &&
+            admin && (
 
               <article>
 
-                <h2>Personal asignado</h2>
+                <h2>
+                  Estado de inscripciones
+                </h2>
 
-                {assigned.length === 0 && (
-                  <p>No hay personal asignado.</p>
-                )}
+                <select
+                  value={r.status}
+                  disabled={busy}
+                  onChange={e => {
 
-                {assigned.map(x => (
-                  <p key={x.uid}>
-                    {x.name} · {x.role}
-                  </p>
-                ))}
+                    const status = e.target.value;
 
-              </article>
+                    run(async () => {
 
-            </>
+                      const result = await api(
+                        `races/${selected}`,
+                        'PATCH',
+                        { status }
+                      );
 
-          )}
+                      R(previous =>
+                        previous.map(x =>
+                          Number(x.id) === Number(selected)
+                            ? {
+                                ...x,
+                                status
+                              }
+                            : x
+                        )
+                      );
 
-          {/* ======================================
-              REGISTRO DE CORREDORES
-          ====================================== */}
+                      return result;
 
-          {page === 'Inscripciones' &&
-            can(
-              'organizador',
-              'inscripciones',
-              'participante'
-            ) && (
+                    }, 'Estado de carrera actualizado');
 
-            <form
-              className="panel grid"
-              onSubmit={e =>
-                form(e, `races/${selected}/entries`)
-              }
-            >
+                  }}
+                >
 
-              <h2>
-                {role === 'participante'
-                  ? 'Mi inscripción'
-                  : 'Registrar corredor'}
-              </h2>
+                  {[
+                    'abierta',
+                    'cerrada',
+                    'finalizada',
+                    'cancelada'
+                  ].map(x => (
 
-              {role !== 'participante' && (
-                <>
-                  <label>
-                    Nombre
-                    <input
-                      name="name"
-                      required
-                    />
-                  </label>
-
-                  <label>
-                    Dorsal
-                    <input
-                      name="bib"
-                      required
-                    />
-                  </label>
-                </>
-              )}
-
-              <label>
-                Matrícula o identificador
-                <input
-                  name="matricula"
-                  required
-                />
-              </label>
-
-              <label>
-                Patrocinador
-                <input
-                  name="sponsor"
-                  list="sponsors"
-                  defaultValue="Sin patrocinador"
-                  required
-                />
-
-                <datalist id="sponsors">
-                  {sponsors.map(x => (
                     <option
                       key={x}
                       value={x}
-                    />
-                  ))}
-                </datalist>
-              </label>
+                    >
+                      {raceStatusLabels[x]}
+                    </option>
 
-              <button
-                disabled={
-                  busy || r.status !== 'abierta'
+                  ))}
+
+                </select>
+
+              </article>
+
+            )}
+
+          {/* ==================================
+              PERSONAL
+          ================================== */}
+
+          {page === 'Personal' &&
+            admin && (
+
+              <>
+
+                <form
+                  key={`staff-${selected}`}
+                  className="panel"
+                  onSubmit={e =>
+                    form(
+                      e,
+                      `races/${selected}/staff`
+                    )
+                  }
+                >
+
+                  <h2>
+                    Asignar responsable
+                  </h2>
+
+                  <select
+                    name="uid"
+                    required
+                    disabled={busy || loadingDetails}
+                  >
+
+                    <option value="">
+                      Seleccionar usuario
+                    </option>
+
+                    {staff.map(x => {
+
+                      // CORRECCIÓN:
+                      // Comparar id con id.
+
+                      const alreadyAssigned =
+                        assigned.some(
+                          a =>
+                            Number(a.id) === Number(x.id)
+                        );
+
+                      return (
+
+                        <option
+                          key={x.id}
+                          value={x.id}
+                          disabled={alreadyAssigned}
+                        >
+
+                          {x.name}
+                          {' · '}
+                          {roleLabels[x.role] || x.role}
+
+                          {alreadyAssigned
+                            ? ' · Ya asignado'
+                            : ''}
+
+                        </option>
+
+                      );
+
+                    })}
+
+                  </select>
+
+                  <button
+                    disabled={busy || loadingDetails}
+                  >
+                    Asignar
+                  </button>
+
+                </form>
+
+                <article>
+
+                  <h2>
+                    Personal asignado
+                  </h2>
+
+                  {loadingDetails && (
+
+                    <p>
+                      Cargando personal…
+                    </p>
+
+                  )}
+
+                  {!loadingDetails &&
+                    !detailsError &&
+                    assigned.length === 0 && (
+
+                      <p>
+                        No hay personal asignado.
+                      </p>
+
+                    )}
+
+                  {/* CORRECCIÓN DE KEY DE REACT */}
+
+                  {!loadingDetails &&
+                    assigned.map(x => (
+
+                      <p key={`staff-${selected}-${x.id}`}>
+
+                        {x.name}
+                        {' · '}
+                        {roleLabels[x.role] || x.role}
+
+                      </p>
+
+                    ))}
+
+                </article>
+
+              </>
+
+            )}
+
+          {/* ==================================
+              REGISTRO DE CORREDORES
+          ================================== */}
+
+          {page === 'Inscripciones' &&
+            canRegister && (
+
+              <form
+                key={`registration-${selected}`}
+                className="panel grid"
+                onSubmit={e =>
+                  form(
+                    e,
+                    `races/${selected}/entries`
+                  )
                 }
               >
-                Inscribir
-              </button>
 
-            </form>
+                <h2>
+                  Registrar corredor
+                </h2>
 
-          )}
+                {!registrationOpen && (
 
-          {/* ======================================
-              ESTADÍSTICAS
-          ====================================== */}
+                  <p className="notice">
 
-          {[
-            'Inscripciones',
-            'Asistencia',
-            'Caja'
-          ].includes(page) && (
+                    Las inscripciones de esta carrera
+                    no se encuentran abiertas.
+
+                  </p>
+
+                )}
+
+                <label>
+
+                  Nombre completo del corredor
+
+                  <input
+                    name="name"
+                    maxLength={120}
+                    disabled={
+                      busy ||
+                      !registrationOpen
+                    }
+                    required
+                  />
+
+                </label>
+
+                <label>
+
+                  Número de dorsal
+
+                  <input
+                    name="bib"
+                    type="text"
+                    placeholder="Ejemplo: 090"
+                    autoComplete="off"
+                    maxLength={30}
+                    disabled={
+                      busy ||
+                      !registrationOpen
+                    }
+                    required
+                  />
+
+                </label>
+
+                <label>
+
+                  Matrícula o identificador
+
+                  <input
+                    name="matricula"
+                    type="text"
+                    maxLength={40}
+                    disabled={
+                      busy ||
+                      !registrationOpen
+                    }
+                    required
+                  />
+
+                </label>
+
+                <label>
+
+                  Patrocinador
+
+                  <input
+                    name="sponsor"
+                    list="sponsors"
+                    defaultValue="Sin patrocinador"
+                    maxLength={120}
+                    disabled={
+                      busy ||
+                      !registrationOpen
+                    }
+                    required
+                  />
+
+                  <datalist id="sponsors">
+
+                    {sponsors.map(x => (
+
+                      <option
+                        key={x}
+                        value={x}
+                      />
+
+                    ))}
+
+                  </datalist>
+
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={
+                    busy ||
+                    loadingDetails ||
+                    !registrationOpen
+                  }
+                >
+
+                  {busy
+                    ? 'Registrando…'
+                    : 'Inscribir'}
+
+                </button>
+
+                {registrationError && (
+
+                  <p
+                    role="alert"
+                    className="error"
+                  >
+                    {registrationError}
+                  </p>
+
+                )}
+
+                {registrationNotice && (
+
+                  <p
+                    role="status"
+                    className="notice"
+                  >
+                    {registrationNotice}
+                  </p>
+
+                )}
+
+              </form>
+
+            )}
+
+          {/* ==================================
+              ESTADÍSTICAS Y CORREDORES
+          ================================== */}
+
+          {(
+
+            (page === 'Inscripciones' && canRegister) ||
+
+            (page === 'Asistencia' && canAttendance) ||
+
+            (page === 'Caja' && canFinancial)
+
+          ) && (
 
             <>
 
               <div className="tiles">
 
                 <article>
+
                   Inscritos
-                  <h2>{entries.length}</h2>
+
+                  <h2>
+                    {entries.length}
+                  </h2>
+
                 </article>
 
                 <article>
-                  Presentes / ausentes
+
+                  Presentes
+
                   <h2>
-                    {
-                      entries.filter(
-                        x => x.attendance === 'presente'
-                      ).length
-                    }
-                    {' / '}
-                    {
-                      entries.filter(
-                        x => x.attendance === 'ausente'
-                      ).length
-                    }
+                    {totalPresent}
                   </h2>
+
                 </article>
 
                 <article>
-                  Recaudación
+
+                  Ausentes
+
                   <h2>
-                    {money(
-                      entries.reduce(
-                        (n, x) => n + x.paid,
-                        0
-                      )
-                    )}
+                    {totalAbsent}
                   </h2>
+
                 </article>
+
+                <article>
+
+                  Asistencia pendiente
+
+                  <h2>
+                    {totalPending}
+                  </h2>
+
+                </article>
+
+                {page === 'Asistencia' && (
+
+                  <article>
+
+                    Dorsales entregados
+
+                    <h2>
+                      {totalDelivered}
+                    </h2>
+
+                  </article>
+
+                )}
+
+                {canFinancial && (
+
+                  <article>
+
+                    Recaudación
+
+                    <h2>
+                      {money(totalCollected)}
+                    </h2>
+
+                  </article>
+
+                )}
 
               </div>
 
-              {/* ======================================
+              {/* ==============================
+                  BUSCADOR Y FILTROS
+              ============================== */}
+
+              <div className="panel grid">
+
+                <label>
+
+                  Buscar corredor
+
+                  <input
+                    type="search"
+                    value={search}
+                    placeholder="Nombre, dorsal o matrícula"
+                    onChange={e =>
+                      setSearch(e.target.value)
+                    }
+                  />
+
+                </label>
+
+                <label>
+
+                  Filtrar asistencia
+
+                  <select
+                    value={attendanceFilter}
+                    onChange={e =>
+                      setAttendanceFilter(e.target.value)
+                    }
+                  >
+
+                    <option value="todos">
+                      Todos los corredores
+                    </option>
+
+                    <option value="presente">
+                      Presentes
+                    </option>
+
+                    <option value="ausente">
+                      Ausentes
+                    </option>
+
+                    <option value="pendiente">
+                      Pendientes
+                    </option>
+
+                  </select>
+
+                </label>
+
+                <small>
+
+                  Mostrando {filteredEntries.length}
+                  {' de '}
+                  {entries.length} corredores.
+
+                </small>
+
+              </div>
+
+              {/* ==============================
                   TABLA DE CORREDORES
-              ====================================== */}
+              ============================== */}
 
               <div className="table">
 
                 <table>
 
                   <thead>
+
                     <tr>
-                      <th>Corredor / dorsal</th>
-                      <th>Patrocinador</th>
-                      <th>Registró</th>
-                      <th>Asistencia / recibió</th>
-                      <th>Pagado / adeudo</th>
-                      <th>Acción</th>
+
+                      <th>
+                        Corredor / dorsal
+                      </th>
+
+                      <th>
+                        Patrocinador
+                      </th>
+
+                      <th>
+                        Registró
+                      </th>
+
+                      <th>
+                        Asistencia / recibió
+                      </th>
+
+                      <th>
+                        Pagado / adeudo
+                      </th>
+
+                      <th>
+                        Acción
+                      </th>
+
                     </tr>
+
                   </thead>
 
                   <tbody>
 
-                    {entries.length === 0 && (
+                    {loadingDetails && (
+
                       <tr>
+
                         <td
                           colSpan={6}
                           style={{
@@ -1115,233 +2775,444 @@ function selectRace(id: number) {
                             padding: '30px'
                           }}
                         >
-                          No hay corredores registrados.
+                          Cargando información de corredores…
                         </td>
+
                       </tr>
+
                     )}
 
-                    {entries.map(x => (
+                    {!loadingDetails &&
+                      !detailsError &&
+                      entries.length === 0 && (
 
-                      <tr key={x.id}>
+                        <tr>
 
-                        <td>
-                          {x.name}
-                          <small>
-                            {x.bib} · {x.matricula}
-                          </small>
-                        </td>
+                          <td
+                            colSpan={6}
+                            style={{
+                              textAlign: 'center',
+                              padding: '30px'
+                            }}
+                          >
+                            No hay corredores registrados.
+                          </td>
 
-                        <td>{x.sponsor}</td>
+                        </tr>
 
-                        <td>{x.registrar}</td>
+                      )}
 
-                        <td>
-                          {x.attendance}
-                          <small>
-                            {x.receptor || '—'}
-                          </small>
-                        </td>
+                    {!loadingDetails &&
+                      entries.length > 0 &&
+                      filteredEntries.length === 0 && (
 
-                        <td>
-                          {money(x.paid)}
-                          {' / '}
-                          {money(
-                            Math.max(0, r.fee - x.paid)
-                          )}
-                        </td>
+                        <tr>
 
-                        <td>
+                          <td
+                            colSpan={6}
+                            style={{
+                              textAlign: 'center',
+                              padding: '30px'
+                            }}
+                          >
 
-                          {/* BOTÓN ELIMINAR CORREDOR */}
+                            No se encontraron corredores
+                            con los filtros seleccionados.
 
-                          {page === 'Inscripciones' &&
-                            admin && (
+                          </td>
 
-                            <button
-                              type="button"
-                              className="btn-delete-runner"
-                              disabled={!canDeleteRunner(x)}
-                              title={deleteButtonTitle(x)}
-                              onClick={() =>
-                                openDeleteModal(x)
+                        </tr>
+
+                      )}
+
+                    {!loadingDetails &&
+                      filteredEntries.map(x => (
+
+                        <tr key={`entry-${x.id}`}>
+
+                          <td>
+
+                            <strong>
+                              {x.name}
+                            </strong>
+
+                            <small>
+
+                              Dorsal: {x.bib}
+                              {' · '}
+                              {x.matricula}
+
+                            </small>
+
+                          </td>
+
+                          <td>
+
+                            {x.sponsor || 'Sin patrocinador'}
+
+                          </td>
+
+                          <td>
+
+                            {x.registrar || '—'}
+
+                          </td>
+
+                          <td>
+
+                            <span
+                              className={
+                                x.attendance === 'presente'
+                                  ? 'race-status paid'
+                                  : x.attendance === 'ausente'
+                                    ? 'race-status pending'
+                                    : 'badge'
                               }
                             >
-                              <svg
-                                width="17"
-                                height="17"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="1.8"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
+
+                              {attendanceLabels[x.attendance] ||
+                                'Sin información'}
+
+                            </span>
+
+                            <small>
+                              {x.receptor || '—'}
+                            </small>
+
+                            {!!x.delivered && (
+
+                              <small
+                                style={{
+                                  color: '#15803d',
+                                  fontWeight: 600
+                                }}
                               >
-                                <path d="M3 6h18" />
-                                <path d="M19 6v14H5V6" />
-                                <path d="M9 6V3h6v3" />
-                                <path d="M10 10v6" />
-                                <path d="M14 10v6" />
-                              </svg>
-                              Eliminar
-                            </button>
+                                ✓ Dorsal entregado
+                              </small>
 
-                          )}
+                            )}
 
-                          {/* CONTROL DE ASISTENCIA */}
+                          </td>
 
-                          {page === 'Asistencia' &&
-                            can(
-                              'organizador',
-                              'recepcion'
-                            ) && (
+                          <td>
 
-                            <select
-                              disabled={busy}
-                              value={x.attendance}
-                              onChange={e => {
+                            {money(x.paid)}
+                            {' / '}
 
-                                const attendance =
-                                  e.target.value;
+                            {money(
+                              Math.max(
+                                0,
+                                Number(r.fee) -
+                                Number(x.paid || 0)
+                              )
+                            )}
 
-                                run(async () => {
+                          </td>
 
-                                  await api(
-                                    `entries/${x.id}/attendance`,
-                                    'PATCH',
-                                    { attendance }
-                                  );
+                          <td>
 
-                                  await details();
+                            {/* ==================
+                                ELIMINAR CORREDOR
+                            ================== */}
 
-                                }, 'Asistencia actualizada correctamente');
+                            {page === 'Inscripciones' &&
+                              admin && (
 
-                              }}
-                            >
-                              {[
-                                'pendiente',
-                                'presente',
-                                'ausente'
-                              ].map(v => (
-                                <option key={v}>
-                                  {v}
-                                </option>
-                              ))}
-                            </select>
+                                <button
+                                  type="button"
+                                  className="btn-delete-runner"
+                                  disabled={!canDeleteRunner(x)}
+                                  title={deleteButtonTitle(x)}
+                                  onClick={() =>
+                                    openDeleteModal(x)
+                                  }
+                                >
 
-                          )}
+                                  <svg
+                                    width="17"
+                                    height="17"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                  >
+                                    <path d="M3 6h18" />
+                                    <path d="M19 6v14H5V6" />
+                                    <path d="M9 6V3h6v3" />
+                                    <path d="M10 10v6" />
+                                    <path d="M14 10v6" />
+                                  </svg>
 
-                          {/* ENTREGA DE DORSAL */}
+                                  Eliminar
 
-                          {page === 'Asistencia' &&
-                            can(
-                              'organizador',
-                              'recepcion'
-                            ) && (
+                                </button>
 
-                            <button
-                              disabled={
-                                busy ||
-                                !!x.delivered ||
-                                x.attendance !== 'presente' ||
-                                x.paid < r.fee
-                              }
-                              title={
-                                x.delivered
-                                  ? 'Dorsal entregado'
-                                  : x.attendance !== 'presente'
-                                  ? 'Confirma primero la asistencia'
-                                  : x.paid < r.fee
-                                  ? 'El corredor tiene un adeudo'
-                                  : 'Entregar dorsal'
-                              }
-                              onClick={() =>
+                              )}
 
-                                run(async () => {
+                            {/* ==================
+                                CONTROL DE ASISTENCIA
+                            ================== */}
 
-                                  await api(
-                                    `entries/${x.id}/bib`,
-                                    'POST',
-                                    {}
-                                  );
+                            {page === 'Asistencia' &&
+                              canAttendance && (
 
-                                  await details();
-
-                                }, 'Dorsal entregado correctamente')
-
-                              }
-                            >
-                              {x.delivered
-                                ? 'Entregado'
-                                : 'Entregar dorsal'}
-                            </button>
-
-                          )}
-
-                          {/* CAJA Y COBROS */}
-
-                          {page === 'Caja' &&
-                            can('cajero') && (
-
-                            <>
-                              {r.fee === 0 ? (
-                                <span className="race-status free">
-                                  Inscripción gratuita
-                                </span>
-                              ) : x.paid >= r.fee ? (
-                                <span className="race-status paid">
-                                  Pago completado
-                                </span>
-                              ) : (
-                                <form
-                                  key={`${x.id}-${x.paid}-${r.fee}`}
-                                  onSubmit={e =>
-                                    form(
-                                      e,
-                                      `entries/${x.id}/payments`
+                                <select
+                                  aria-label={`Asistencia de ${x.name}`}
+                                  disabled={
+                                    busy ||
+                                    loadingDetails
+                                  }
+                                  value={x.attendance}
+                                  onChange={e =>
+                                    updateAttendance(
+                                      x,
+                                      e.target.value
                                     )
                                   }
                                 >
-                                  <input
-                                    aria-label="Importe"
-                                    name="amount"
-                                    type="number"
-                                    min=".01"
-                                    step=".01"
-                                    max={
-                                      (r.fee - x.paid) / 100
-                                    }
-                                    defaultValue={
-                                      (r.fee - x.paid) / 100
-                                    }
-                                    required
-                                  />
 
-                                  <select name="method">
-                                    <option>
-                                      efectivo
-                                    </option>
-                                    <option>
-                                      transferencia
-                                    </option>
-                                    <option>
-                                      tarjeta
-                                    </option>
-                                  </select>
+                                  {[
+                                    'pendiente',
+                                    'presente',
+                                    'ausente'
+                                  ].map(v => (
 
-                                  <button disabled={busy}>
-                                    Cobrar
-                                  </button>
-                                </form>
+                                    <option
+                                      key={v}
+                                      value={v}
+                                    >
+                                      {attendanceLabels[v]}
+                                    </option>
+
+                                  ))}
+
+                                </select>
+
                               )}
-                            </>
 
-                          )}
+                            {/* ==================
+                                ENTREGA DE DORSAL
+                            ================== */}
 
-                        </td>
+                            {page === 'Asistencia' &&
+                              canAttendance && (
 
-                      </tr>
+                                <>
 
-                    ))}
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      busy ||
+                                      loadingDetails ||
+                                      !!x.delivered ||
+                                      x.attendance !== 'presente' ||
+                                      Number(x.paid || 0) < Number(r.fee)
+                                    }
+                                    title={
+                                      x.delivered
+                                        ? 'Dorsal entregado'
+                                        : x.attendance !== 'presente'
+                                          ? 'Confirma primero la asistencia'
+                                          : Number(x.paid || 0) < Number(r.fee)
+                                            ? 'El corredor tiene un adeudo'
+                                            : 'Entregar dorsal'
+                                    }
+                                    onClick={() =>
+                                      deliverBib(x)
+                                    }
+                                    style={
+                                      x.delivered
+                                        ? {
+                                            backgroundColor: '#15803d',
+                                            color: '#ffffff',
+                                            opacity: 1,
+                                            cursor: 'default'
+                                          }
+                                        : undefined
+                                    }
+                                  >
+
+                                    {x.delivered
+                                      ? '✓ Entregado'
+                                      : 'Entregar dorsal'}
+
+                                  </button>
+
+                                  {!x.delivered &&
+                                    x.attendance !== 'presente' && (
+
+                                      <small>
+                                        Requiere confirmar asistencia.
+                                      </small>
+
+                                    )}
+
+                                  {!x.delivered &&
+                                    x.attendance === 'presente' &&
+                                    Number(x.paid || 0) < Number(r.fee) && (
+
+                                      <small>
+
+                                        Pago pendiente:
+                                        {' '}
+                                        {money(
+                                          Number(r.fee) -
+                                          Number(x.paid || 0)
+                                        )}
+
+                                      </small>
+
+                                    )}
+
+                                </>
+
+                              )}
+
+                            {/* ==================
+                                CAJA Y COBROS
+                            ================== */}
+
+                            {page === 'Caja' &&
+                              canCollect && (
+
+                                <>
+
+                                  {Number(r.fee) === 0 ? (
+
+                                    <span className="race-status free">
+                                      Inscripción gratuita
+                                    </span>
+
+                                  ) : Number(x.paid || 0) >= Number(r.fee) ? (
+
+                                    <span className="race-status paid">
+                                      Pago completado
+                                    </span>
+
+                                  ) : (
+
+                                    <form
+                                      key={`${x.id}-${x.paid}-${r.fee}`}
+                                      onSubmit={e =>
+                                        form(
+                                          e,
+                                          `entries/${x.id}/payments`
+                                        )
+                                      }
+                                    >
+
+                                      <input
+                                        aria-label="Importe"
+                                        name="amount"
+                                        type="number"
+                                        min=".01"
+                                        step=".01"
+                                        max={
+                                          (
+                                            Number(r.fee) -
+                                            Number(x.paid || 0)
+                                          ) / 100
+                                        }
+                                        defaultValue={
+                                          (
+                                            Number(r.fee) -
+                                            Number(x.paid || 0)
+                                          ) / 100
+                                        }
+                                        disabled={busy}
+                                        required
+                                      />
+
+                                      <select
+                                        name="method"
+                                        aria-label="Método de pago"
+                                        disabled={busy}
+                                      >
+
+                                        <option value="efectivo">
+                                          Efectivo
+                                        </option>
+
+                                        <option value="transferencia">
+                                          Transferencia
+                                        </option>
+
+                                        <option value="tarjeta">
+                                          Tarjeta
+                                        </option>
+
+                                      </select>
+
+                                      <button
+                                        type="submit"
+                                        disabled={busy}
+                                      >
+
+                                        {busy
+                                          ? 'Procesando…'
+                                          : 'Cobrar'}
+
+                                      </button>
+
+                                    </form>
+
+                                  )}
+
+                                </>
+
+                              )}
+
+                            {/* ==================
+                                CONSULTA FINANCIERA
+                                DEL ORGANIZADOR
+                            ================== */}
+
+                            {page === 'Caja' &&
+                              canFinancial &&
+                              !canCollect && (
+
+                                <span
+                                  className={
+                                    Number(r.fee) === 0
+                                      ? 'race-status free'
+                                      : Number(x.paid || 0) >= Number(r.fee)
+                                        ? 'race-status paid'
+                                        : 'race-status pending'
+                                  }
+                                >
+
+                                  {Number(r.fee) === 0
+                                    ? 'Inscripción gratuita'
+                                    : Number(x.paid || 0) >= Number(r.fee)
+                                      ? 'Pago completado'
+                                      : 'Pago pendiente'}
+
+                                </span>
+
+                              )}
+
+                            {/* ==================
+                                RECEPCIÓN:
+                                CONSULTA DE INSCRIPCIÓN
+                            ================== */}
+
+                            {page === 'Inscripciones' &&
+                              canRegister &&
+                              !admin && (
+
+                                <span className="badge">
+                                  Registrado
+                                </span>
+
+                              )}
+
+                          </td>
+
+                        </tr>
+
+                      ))}
 
                   </tbody>
 
@@ -1353,88 +3224,149 @@ function selectRace(id: number) {
 
           )}
 
-          {/* ======================================
+          {/* ==================================
               HISTORIAL DE COBROS
-          ====================================== */}
+          ================================== */}
 
-          {page === 'Caja' && (
+          {page === 'Caja' &&
+            canFinancial && (
 
-            <article>
+              <article>
 
-              <h2>Historial de cobros</h2>
+                <h2>
+                  Historial de cobros
+                </h2>
 
-              {payments.length === 0 && (
-                <p>
-                  Todavía no hay cobros registrados.
-                </p>
-              )}
+                {loadingDetails && (
 
-              {payments.map(x => (
-                <p key={x.id}>
-                  {x.name}
-                  {' · '}
-                  {money(x.amount)}
-                  {' · '}
-                  {x.method}
-                  {' · '}
-                  Recibió: {x.cashier}
-                  {' · '}
-                  {x.created}
-                </p>
-              ))}
+                  <p>
+                    Cargando historial de pagos…
+                  </p>
 
-            </article>
+                )}
 
-          )}
+                {!loadingDetails &&
+                  !detailsError &&
+                  payments.length === 0 && (
+
+                    <p>
+                      Todavía no hay cobros registrados.
+                    </p>
+
+                  )}
+
+                {!loadingDetails &&
+                  payments.map(x => (
+
+                    <p key={`payment-${x.id}`}>
+
+                      {x.name}
+                      {' · '}
+                      {money(x.amount)}
+                      {' · '}
+                      {x.method}
+                      {' · '}
+                      Recibió: {x.cashier}
+                      {' · '}
+                      {x.created}
+
+                    </p>
+
+                  ))}
+
+              </article>
+
+            )}
 
         </>
 
       )}
 
-      {/* MODAL PERSONALIZADO DE ELIMINACIÓN DE CORREDOR */}
+      {/* ======================================
+          MODAL DE ELIMINACIÓN DE CORREDOR
+      ====================================== */}
 
-      {confirmDelete && selectedRunner && (
+      {confirmDelete &&
+        selectedRunner &&
+        admin && (
 
-        <ConfirmDialog
-          title="¿Eliminar corredor?"
-          description={getDeleteDescription()}
-          context={`${selectedRunner.name} · Dorsal ${selectedRunner.bib}`}
-          confirmLabel="Eliminar corredor"
-          danger={true}
-          onCancel={closeDeleteModal}
-          onConfirm={() => {
+          <ConfirmDialog
 
-            if (!canDeleteRunner(selectedRunner)) return;
+            title="¿Eliminar corredor?"
 
-            const id = selectedRunner.id;
+            description={
+              getDeleteDescription()
+            }
 
-            closeDeleteModal();
+            context={
+              `${selectedRunner.name} · Dorsal ${selectedRunner.bib}`
+            }
 
-            deleteRunner(id);
+            confirmLabel="Eliminar corredor"
 
-          }}
-        />
+            danger={true}
 
-      )}
+            onCancel={closeDeleteModal}
 
-      {/* MODAL PERSONALIZADO DE ELIMINACIÓN DE CARRERA */}
+            onConfirm={() => {
 
-      {confirmDeleteRace && selectedRaceForDelete && (
+              if (
+                !canDeleteRunner(selectedRunner)
+              ) {
+                return;
+              }
 
-        <ConfirmDialog
-          title="¿Eliminar carrera?"
-          description={getDeleteRaceDescription()}
-          context={selectedRaceForDelete.name}
-          confirmLabel="Eliminar carrera"
-          danger={true}
-          onCancel={closeDeleteRaceModal}
-          onConfirm={() => {
-            if (busy) return;
-            deleteRace(selectedRaceForDelete.id);
-          }}
-        />
+              const id = selectedRunner.id;
 
-      )}
+              closeDeleteModal();
+
+              deleteRunner(id);
+
+            }}
+
+          />
+
+        )}
+
+      {/* ======================================
+          MODAL DE ELIMINACIÓN DE CARRERA
+      ====================================== */}
+
+      {confirmDeleteRace &&
+        selectedRaceForDelete &&
+        admin && (
+
+          <ConfirmDialog
+
+            title="¿Eliminar carrera?"
+
+            description={
+              getDeleteRaceDescription()
+            }
+
+            context={
+              selectedRaceForDelete.name
+            }
+
+            confirmLabel="Eliminar carrera"
+
+            danger={true}
+
+            onCancel={closeDeleteRaceModal}
+
+            onConfirm={() => {
+
+              if (busy) return;
+
+              deleteRace(
+                selectedRaceForDelete.id
+              );
+
+            }}
+
+          />
+
+        )}
 
     </section>
 

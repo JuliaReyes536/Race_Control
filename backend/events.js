@@ -1,13 +1,32 @@
 export function events(app, db, auth, log) {
+
   function validatePoster(value) {
-    if (['', '/events/5k.jpg', '/events/vida.jpg'].includes(value)) return value;
-    if (typeof value === 'string' && value.length <= 600000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)) {
-      const bytes = Buffer.from(value.slice(23), 'base64');
-      if (bytes.length > 4 && bytes[0] === 255 && bytes[1] === 216 && bytes.at(-2) === 255 && bytes.at(-1) === 217) return value;
+
+    if (['', '/events/5k.jpg', '/events/vida.jpg'].includes(value)) {
+      return value;
     }
+
+    if (
+      typeof value === 'string' &&
+      value.length <= 600000 &&
+      /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value)
+    ) {
+
+      const bytes = Buffer.from(value.slice(23), 'base64');
+
+      if (
+        bytes.length > 4 &&
+        bytes[0] === 255 &&
+        bytes[1] === 216 &&
+        bytes.at(-2) === 255 &&
+        bytes.at(-1) === 217
+      ) {
+        return value;
+      }
+    }
+
     throw Error('Cartel inválido');
   }
-
 
   // ==========================================
   // BASE DE DATOS
@@ -95,7 +114,12 @@ export function events(app, db, auth, log) {
 
       const s = db.prepare(`
         INSERT INTO races (
-          name, date, place, fee, laps, poster
+          name,
+          date,
+          place,
+          fee,
+          laps,
+          poster
         )
         VALUES (?, ?, ?, ?, ?, ?)
       `);
@@ -126,9 +150,11 @@ export function events(app, db, auth, log) {
     } catch (e) {
 
       db.exec('ROLLBACK');
+
       throw e;
 
     }
+
   }
 
   // ==========================================
@@ -141,7 +167,9 @@ export function events(app, db, auth, log) {
       req.user.role === 'superadmin' ||
       roles.includes(req.user.role)
     ) {
+
       return next();
+
     }
 
     return res.status(403).json({
@@ -159,7 +187,11 @@ export function events(app, db, auth, log) {
     const s = String(v ?? '').trim();
 
     if (!s || s.length > max) {
-      throw Error('Campo obligatorio o demasiado largo');
+
+      throw Error(
+        'Campo obligatorio o demasiado largo'
+      );
+
     }
 
     return s;
@@ -179,7 +211,9 @@ export function events(app, db, auth, log) {
       n < 0 ||
       n > 1000000
     ) {
+
       throw Error('Importe inválido');
+
     }
 
     return Math.round(n * 100);
@@ -199,7 +233,9 @@ export function events(app, db, auth, log) {
     `).get(Number(id));
 
     if (!r) {
+
       throw Error('Carrera no encontrada');
+
     }
 
     return r;
@@ -212,24 +248,35 @@ export function events(app, db, auth, log) {
 
   const scoped = (req, id) => {
 
-    if ([
-      'superadmin',
-      'organizador',
-      'participante',
-      'observador'
-    ].includes(req.user.role)) {
+    if (
+      ['superadmin', 'organizador'].includes(
+        req.user.role
+      )
+    ) {
+
       return;
+
     }
 
     const assigned = db.prepare(`
       SELECT 1
-      FROM staff
-      WHERE race = ?
-      AND uid = ?
-    `).get(id, req.user.id);
+      FROM staff s
+      JOIN users u
+        ON u.id = s.uid
+      WHERE s.race = ?
+      AND s.uid = ?
+      AND u.status = 'activo'
+    `).get(
+      id,
+      req.user.id
+    );
 
     if (!assigned) {
-      throw Error('No estás asignado a esta carrera');
+
+      throw Error(
+        'No estás asignado a esta carrera'
+      );
+
     }
 
   };
@@ -247,7 +294,11 @@ export function events(app, db, auth, log) {
     `).get(Number(id));
 
     if (!e) {
-      throw Error('Inscripción no encontrada');
+
+      throw Error(
+        'Inscripción no encontrada'
+      );
+
     }
 
     scoped(req, e.race);
@@ -260,41 +311,37 @@ export function events(app, db, auth, log) {
   // OBTENER CARRERAS
   // ==========================================
 
-  app.get(
-    '/api/races',
-    auth,
-    (req, res) => {
+  app.get('/api/races', auth, (req, res) => {
 
-      const rows = db.prepare(`
-        SELECT *
-        FROM races
-        ORDER BY id DESC
-      `).all();
+    const rows = db.prepare(`
+      SELECT *
+      FROM races
+      ORDER BY id DESC
+    `).all();
 
-      const result = rows.filter(r =>
+    const result = rows.filter(r =>
 
-        [
-          'superadmin',
-          'organizador',
-          'participante',
-          'observador'
-        ].includes(req.user.role)
+      ['superadmin', 'organizador'].includes(
+        req.user.role
+      )
 
-        ||
+      ||
 
-        db.prepare(`
-          SELECT 1
-          FROM staff
-          WHERE race = ?
-          AND uid = ?
-        `).get(r.id, req.user.id)
+      db.prepare(`
+        SELECT 1
+        FROM staff
+        WHERE race = ?
+        AND uid = ?
+      `).get(
+        r.id,
+        req.user.id
+      )
 
-      );
+    );
 
-      res.json(result);
+    res.json(result);
 
-    }
-  );
+  });
 
   // ==========================================
   // CREAR CARRERA
@@ -307,6 +354,7 @@ export function events(app, db, auth, log) {
     (req, res) => {
 
       const b = req.body;
+
       const l = Number(b.laps);
 
       if (
@@ -314,14 +362,22 @@ export function events(app, db, auth, log) {
         l < 1 ||
         l > 100
       ) {
+
         throw Error('Vueltas inválidas');
+
       }
 
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(b.date)) {
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(b.date)
+      ) {
+
         throw Error('Fecha requerida');
+
       }
 
-      const poster = validatePoster(b.poster ?? '');
+      const poster = validatePoster(
+        b.poster ?? ''
+      );
 
       const id = Number(
 
@@ -346,15 +402,20 @@ export function events(app, db, auth, log) {
 
       );
 
-      log(req.user.id, `Carrera creada #${id}`);
+      log(
+        req.user.id,
+        `Carrera creada #${id}`
+      );
 
-      res.status(201).json({ id });
+      res.status(201).json({
+        id
+      });
 
     }
   );
 
   // ==========================================
-  // ACTUALIZAR DATOS Y ESTADO DE CARRERA
+  // ACTUALIZAR CARRERA
   // ==========================================
 
   app.patch(
@@ -364,6 +425,7 @@ export function events(app, db, auth, log) {
     (req, res) => {
 
       const r = race(req.params.id);
+
       const b = req.body || {};
 
       const validStatuses = [
@@ -373,14 +435,6 @@ export function events(app, db, auth, log) {
         'cancelada'
       ];
 
-      const validPosters = [
-        '',
-        '/events/5k.jpg',
-        '/events/vida.jpg'
-      ];
-
-      // Permite actualizar solamente el estado, como hacía
-      // la versión anterior, o editar todos los datos del evento.
       const name = b.name !== undefined
         ? text(b.name, 120)
         : r.name;
@@ -389,8 +443,15 @@ export function events(app, db, auth, log) {
         ? String(b.date).trim()
         : r.date;
 
-      if (b.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-        throw Error('Fecha inválida. Utiliza el formato AAAA-MM-DD');
+      if (
+        b.date !== undefined &&
+        !/^\d{4}-\d{2}-\d{2}$/.test(date)
+      ) {
+
+        throw Error(
+          'Fecha inválida. Utiliza el formato AAAA-MM-DD'
+        );
+
       }
 
       const place = b.place !== undefined
@@ -413,14 +474,26 @@ export function events(app, db, auth, log) {
         ? String(b.status)
         : r.status;
 
-      if (!Number.isInteger(laps) || laps < 1 || laps > 100) {
-        throw Error('El número de vueltas debe estar entre 1 y 100');
+      if (
+        !Number.isInteger(laps) ||
+        laps < 1 ||
+        laps > 100
+      ) {
+
+        throw Error(
+          'El número de vueltas debe estar entre 1 y 100'
+        );
+
       }
 
       validatePoster(poster);
 
       if (!validStatuses.includes(status)) {
-        throw Error('Estado de carrera inválido');
+
+        throw Error(
+          'Estado de carrera inválido'
+        );
+
       }
 
       const changesEventData =
@@ -437,38 +510,55 @@ export function events(app, db, auth, log) {
         WHERE race = ?
       `).get(r.id);
 
-      if (changesEventData && currentClock?.state === 'running') {
-        throw Error('No puedes editar los datos de una carrera mientras está en curso. Pausa o finaliza el cronómetro primero.');
+      if (
+        changesEventData &&
+        currentClock?.state === 'running'
+      ) {
+
+        throw Error(
+          'No puedes editar los datos de una carrera mientras está en curso. Pausa o finaliza el cronómetro primero.'
+        );
+
       }
 
-      // Evita que la cuota quede por debajo de lo que ya pagaron
-      // los corredores inscritos.
-      const totalPaid = db.prepare(`
-        SELECT COALESCE(MAX(total), 0) AS amount FROM (SELECT SUM(p.amount) AS total FROM payments p JOIN entries e ON e.id = p.entry WHERE e.race = ? GROUP BY p.entry)
-      `).get(r.id).amount;
-
-      if (fee !== r.fee && fee < totalPaid && db.prepare(`
-        SELECT 1
-        FROM entries
-        WHERE race = ?
-      `).get(r.id)) {
-        throw Error('La nueva cuota no puede ser menor que el mayor pago acumulado por un corredor.');
-      }
-
-      // No permite reducir las vueltas por debajo de las ya registradas.
-      const maxRecordedLaps = db.prepare(`
-        SELECT COALESCE(MAX(total), 0) AS total
+      const maxPaid = db.prepare(`
+        SELECT COALESCE(MAX(total), 0) AS n
         FROM (
-          SELECT COUNT(*) AS total
-          FROM lap_marks m
-          JOIN entries e ON e.id = m.entry
+          SELECT SUM(p.amount) AS total
+          FROM payments p
+          JOIN entries e
+            ON e.id = p.entry
           WHERE e.race = ?
           GROUP BY e.id
         )
-      `).get(r.id).total;
+      `).get(r.id).n;
 
-      if (laps < maxRecordedLaps) {
-        throw Error(`No puedes establecer ${laps} vueltas: ya existe un corredor con ${maxRecordedLaps} vueltas registradas.`);
+      if (fee < maxPaid) {
+
+        throw Error(
+          'La cuota no puede ser menor que los pagos ya registrados'
+        );
+
+      }
+
+      const maxLaps = db.prepare(`
+        SELECT COALESCE(MAX(total), 0) AS n
+        FROM (
+          SELECT COUNT(m.id) AS total
+          FROM lap_marks m
+          JOIN entries e
+            ON e.id = m.entry
+          WHERE e.race = ?
+          GROUP BY e.id
+        )
+      `).get(r.id).n;
+
+      if (laps < maxLaps) {
+
+        throw Error(
+          'El número de vueltas no puede ser menor que las vueltas ya registradas'
+        );
+
       }
 
       db.prepare(`
@@ -495,14 +585,11 @@ export function events(app, db, auth, log) {
 
       log(
         req.user.id,
-        `Carrera actualizada #${r.id}: ${name} | Fecha: ${date} | Lugar: ${place} | Cuota: $${(fee / 100).toFixed(2)} MXN | Vueltas: ${laps} | Estado: ${status}`
+        `Carrera actualizada #${r.id}`
       );
-
-      const updated = race(r.id);
 
       res.json({
         ok: true,
-        race: updated,
         message: 'Carrera actualizada correctamente'
       });
 
@@ -510,103 +597,89 @@ export function events(app, db, auth, log) {
   );
 
   // ==========================================
-// ELIMINAR CARRERA DEFINITIVAMENTE
-// ==========================================
+  // ELIMINAR CARRERA
+  // ==========================================
 
-app.delete(
-  '/api/races/:id',
-  auth,
-  allow('organizador'),
-  (req, res) => {
+  app.delete(
+    '/api/races/:id',
+    auth,
+    allow('organizador'),
+    (req, res) => {
 
-    const id = Number(req.params.id);
+      const r = race(req.params.id);
 
-    if (!Number.isSafeInteger(id) || id <= 0) {
-      return res.status(400).json({
-        error: 'Identificador de carrera inválido'
-      });
-    }
-
-    let transaction = false;
-
-    try {
-
-      db.exec('BEGIN IMMEDIATE');
-      transaction = true;
-
-      const r = race(id);
-
-      const clock = db.prepare(`
+      const currentClock = db.prepare(`
         SELECT state
         FROM clocks
         WHERE race = ?
-      `).get(id);
+      `).get(r.id);
 
-      if (clock?.state === 'running') {
+      if (currentClock?.state === 'running') {
+
         throw Error(
-          'No puedes eliminar una carrera que está en curso.'
+          'No puedes eliminar una carrera mientras está en curso'
         );
+
       }
 
-      const entries = db.prepare(`
-        SELECT COUNT(*) AS total
+      const totalEntries = db.prepare(`
+        SELECT COUNT(*) AS n
         FROM entries
         WHERE race = ?
-      `).get(id).total;
+      `).get(r.id).n;
 
-      if (entries > 0) {
+      if (totalEntries > 0) {
+
         throw Error(
-          `Esta carrera tiene ${entries} corredores registrados. ` +
-          'No se puede eliminar porque contiene información histórica. ' +
-          'Cancela o archiva la carrera para conservar sus registros.'
+          'No puedes eliminar una carrera con corredores registrados'
         );
+
       }
 
-      db.prepare(`
-        DELETE FROM staff
-        WHERE race = ?
-      `).run(id);
+      db.exec('BEGIN');
 
-      db.prepare(`
-        DELETE FROM clocks
-        WHERE race = ?
-      `).run(id);
+      try {
 
-      db.prepare(`
-        DELETE FROM races
-        WHERE id = ?
-      `).run(id);
+        db.prepare(`
+          DELETE FROM staff
+          WHERE race = ?
+        `).run(r.id);
 
-      log(
-        req.user.id,
-        `Carrera eliminada definitivamente #${id}: ${r.name}`
-      );
+        db.prepare(`
+          DELETE FROM clocks
+          WHERE race = ?
+        `).run(r.id);
 
-      db.exec('COMMIT');
-      transaction = false;
+        db.prepare(`
+          DELETE FROM races
+          WHERE id = ?
+        `).run(r.id);
 
-      return res.json({
+        log(
+          req.user.id,
+          `Carrera eliminada #${r.id}: ${r.name}`
+        );
+
+        db.exec('COMMIT');
+
+      } catch (error) {
+
+        db.exec('ROLLBACK');
+
+        throw error;
+
+      }
+
+      res.json({
         ok: true,
         message: 'Carrera eliminada correctamente'
       });
 
-    } catch (error) {
-
-      if (transaction) {
-        db.exec('ROLLBACK');
-      }
-
-      return res.status(400).json({
-        error: error.message
-      });
-
     }
-
-  }
-);
+  );
 
   // ==========================================
-  // OBTENER PERSONAL DISPONIBLE
+  // PERSONAL DISPONIBLE
   // ==========================================
 
   app.get(
@@ -616,16 +689,18 @@ app.delete(
     (_, res) => {
 
       const rows = db.prepare(`
-        SELECT id, name, role
+        SELECT
+          id,
+          name,
+          role
         FROM users
         WHERE status = 'activo'
         AND role IN (
-          'inscripciones',
           'recepcion',
           'cajero',
-          'juez',
-          'premiacion'
+          'juez'
         )
+        ORDER BY name
       `).all();
 
       res.json(rows);
@@ -647,12 +722,15 @@ app.delete(
 
       const rows = db.prepare(`
         SELECT
-          s.uid,
+          u.id,
           u.name,
           u.role
         FROM staff s
-        JOIN users u ON u.id = s.uid
+        JOIN users u
+          ON u.id = s.uid
         WHERE s.race = ?
+        AND u.status = 'activo'
+        ORDER BY u.name
       `).all(r.id);
 
       res.json(rows);
@@ -672,41 +750,57 @@ app.delete(
 
       const r = race(req.params.id);
 
-      const u = db.prepare(`
-        SELECT id
+      const uid = Number(req.body.uid);
+
+      const user = db.prepare(`
+        SELECT
+          id,
+          name,
+          role
         FROM users
         WHERE id = ?
         AND status = 'activo'
         AND role IN (
-          'inscripciones',
           'recepcion',
           'cajero',
-          'juez',
-          'premiacion'
+          'juez'
         )
-      `).get(Number(req.body.uid));
+      `).get(uid);
 
-      if (!u) {
-        throw Error('Personal inválido');
+      if (!user) {
+
+        throw Error(
+          'El usuario no está disponible para asignarse a esta carrera'
+        );
+
       }
 
       db.prepare(`
-        INSERT OR IGNORE INTO staff
+        INSERT OR IGNORE INTO staff (
+          race,
+          uid
+        )
         VALUES (?, ?)
-      `).run(r.id, u.id);
+      `).run(
+        r.id,
+        uid
+      );
 
       log(
         req.user.id,
-        `Personal #${u.id} asignado a carrera #${r.id}`
+        `Personal asignado #${uid} a carrera #${r.id}`
       );
 
-      res.json({ ok: true });
+      res.json({
+        ok: true,
+        message: 'Personal asignado correctamente'
+      });
 
     }
   );
 
   // ==========================================
-  // OBTENER CORREDORES INSCRITOS
+  // CONSULTAR INSCRIPCIONES
   // ==========================================
 
   app.get(
@@ -714,11 +808,9 @@ app.delete(
     auth,
     allow(
       'organizador',
-      'inscripciones',
       'recepcion',
       'cajero',
-      'juez',
-      'participante'
+      'juez'
     ),
     (req, res) => {
 
@@ -730,51 +822,44 @@ app.delete(
         SELECT
           e.*,
 
-          (
-            SELECT created
-            FROM bib_delivery
-            WHERE entry = e.id
-          ) AS delivered,
+          CASE
+            WHEN b.entry IS NOT NULL THEN 1
+            ELSE 0
+          END AS delivered,
 
-          u.name AS registrar,
+          registrar.name AS registrar,
 
-          v.name AS receptor,
+          receptor.name AS receptor,
 
-          COALESCE(
-            (
-              SELECT SUM(amount)
-              FROM payments
-              WHERE entry = e.id
-            ),
-            0
-          ) AS paid,
+          COALESCE((
+            SELECT SUM(p.amount)
+            FROM payments p
+            WHERE p.entry = e.id
+          ), 0) AS paid,
 
           (
             SELECT COUNT(*)
-            FROM lap_marks
-            WHERE entry = e.id
+            FROM lap_marks m
+            WHERE m.entry = e.id
           ) AS registered_laps
 
         FROM entries e
 
-        LEFT JOIN users u
-          ON u.id = e.registered_by
+        LEFT JOIN bib_delivery b
+          ON b.entry = e.id
 
-        LEFT JOIN users v
-          ON v.id = e.received_by
+        LEFT JOIN users registrar
+          ON registrar.id = e.registered_by
+
+        LEFT JOIN users receptor
+          ON receptor.id = e.received_by
 
         WHERE e.race = ?
+
+        ORDER BY e.id DESC
       `).all(r.id);
 
-      res.json(
-
-        req.user.role === 'participante'
-
-          ? rows.filter(e => e.uid === req.user.id)
-
-          : rows
-
-      );
+      res.json(rows);
 
     }
   );
@@ -786,11 +871,7 @@ app.delete(
   app.post(
     '/api/races/:id/entries',
     auth,
-    allow(
-      'organizador',
-      'inscripciones',
-      'participante'
-    ),
+    allow('organizador', 'recepcion'),
     (req, res) => {
 
       const r = race(req.params.id);
@@ -798,34 +879,66 @@ app.delete(
       scoped(req, r.id);
 
       if (r.status !== 'abierta') {
-        throw Error('Inscripciones cerradas');
+
+        throw Error(
+          'Las inscripciones de esta carrera no están abiertas'
+        );
+
       }
 
-      const b = req.body;
+      const b = req.body || {};
 
-      const self =
-        req.user.role === 'participante';
+      const name = text(b.name, 120);
 
-      if (
+      const matricula = text(
+        b.matricula,
+        40
+      );
 
-        self &&
+      const bib = text(b.bib, 30);
 
-        db.prepare(`
-          SELECT id
-          FROM entries
-          WHERE race = ?
-          AND uid = ?
-        `).get(r.id, req.user.id)
+      const sponsor = text(
+        b.sponsor || 'Sin patrocinador',
+        120
+      );
 
-      ) {
-        throw Error('Ya estás inscrito');
+      const existingBib = db.prepare(`
+        SELECT id
+        FROM entries
+        WHERE race = ?
+        AND bib = ?
+      `).get(
+        r.id,
+        bib
+      );
+
+      if (existingBib) {
+
+        return res.status(400).json({
+          error:
+            `El dorsal ${bib} ya está registrado en esta carrera.`
+        });
+
       }
 
-      const bib = self
+      const existingMatricula = db.prepare(`
+        SELECT id
+        FROM entries
+        WHERE race = ?
+        AND matricula = ?
+      `).get(
+        r.id,
+        matricula
+      );
 
-        ? `P-${req.user.id}`
+      if (existingMatricula) {
 
-        : text(b.bib, 30);
+        return res.status(400).json({
+          error:
+            `La matrícula o identificador ${matricula} ya está registrado en esta carrera.`
+        });
+
+      }
 
       const id = Number(
 
@@ -842,25 +955,31 @@ app.delete(
           VALUES (?, ?, ?, ?, ?, ?, ?)
         `).run(
           r.id,
-          self ? req.user.id : null,
-          self ? req.user.name : text(b.name),
-          text(b.matricula, 40),
+          null,
+          name,
+          matricula,
           bib,
-          text(b.sponsor || 'Sin patrocinador'),
+          sponsor,
           req.user.id
         ).lastInsertRowid
 
       );
 
-      log(req.user.id, `Inscripción #${id}`);
+      log(
+        req.user.id,
+        `Corredor registrado #${id}: ${name}`
+      );
 
-      res.status(201).json({ id });
+      res.status(201).json({
+        id,
+        message: 'Corredor registrado correctamente'
+      });
 
     }
   );
 
   // ==========================================
-  // ELIMINAR CORREDOR DEFINITIVAMENTE
+  // ELIMINAR CORREDOR
   // ==========================================
 
   app.delete(
@@ -869,225 +988,104 @@ app.delete(
     allow('organizador'),
     (req, res) => {
 
-      const id = Number(req.params.id);
+      const e = entry(
+        req,
+        req.params.id
+      );
 
-      if (!Number.isSafeInteger(id) || id <= 0) {
+      const r = race(e.race);
 
-        return res.status(400).json({
-          error: 'Identificador de corredor inválido'
-        });
+      const currentClock = db.prepare(`
+        SELECT state
+        FROM clocks
+        WHERE race = ?
+      `).get(r.id);
+
+      if (currentClock?.state === 'running') {
+
+        throw Error(
+          'No puedes eliminar corredores mientras la competencia está en curso'
+        );
 
       }
 
-      let transaction = false;
+      const paymentCount = db.prepare(`
+        SELECT COUNT(*) AS n
+        FROM payments
+        WHERE entry = ?
+      `).get(e.id).n;
+
+      const lapCount = db.prepare(`
+        SELECT COUNT(*) AS n
+        FROM lap_marks
+        WHERE entry = ?
+      `).get(e.id).n;
+
+      const delivered = db.prepare(`
+        SELECT entry
+        FROM bib_delivery
+        WHERE entry = ?
+      `).get(e.id);
+
+      if (
+        req.user.role !== 'superadmin' &&
+        (
+          paymentCount > 0 ||
+          lapCount > 0 ||
+          delivered ||
+          r.status === 'finalizada'
+        )
+      ) {
+
+        throw Error(
+          'El corredor tiene operaciones registradas y solo el superadministrador puede eliminarlo'
+        );
+
+      }
+
+      db.exec('BEGIN');
 
       try {
-
-        db.exec('BEGIN IMMEDIATE');
-
-        transaction = true;
-
-        // Buscar corredor.
-
-        const e = db.prepare(`
-          SELECT *
-          FROM entries
-          WHERE id = ?
-        `).get(id);
-
-        if (!e) {
-
-          db.exec('ROLLBACK');
-
-          transaction = false;
-
-          return res.status(404).json({
-            error: 'Corredor no encontrado'
-          });
-
-        }
-
-        scoped(req, e.race);
-
-        const r = race(e.race);
-
-        const isSuperadmin =
-          req.user.role === 'superadmin';
-
-        // Consultar pagos registrados.
-
-        const payments = db.prepare(`
-          SELECT
-            COUNT(*) AS total,
-            COALESCE(SUM(amount), 0) AS amount
-          FROM payments
-          WHERE entry = ?
-        `).get(e.id);
-
-        // Consultar vueltas registradas.
-
-        const laps = db.prepare(`
-          SELECT COUNT(*) AS total
-          FROM lap_marks
-          WHERE entry = ?
-        `).get(e.id);
-
-        // Consultar entrega de dorsal.
-
-        const delivered = db.prepare(`
-          SELECT entry
-          FROM bib_delivery
-          WHERE entry = ?
-        `).get(e.id);
-
-        // Consultar estado del cronómetro.
-
-        const currentClock = db.prepare(`
-          SELECT state
-          FROM clocks
-          WHERE race = ?
-        `).get(r.id);
-
-        // Bloquear eliminación durante la competencia.
-
-        if (currentClock?.state === 'running') {
-
-          throw Error(
-            'No puedes eliminar corredores mientras la carrera está en curso.'
-          );
-
-        }
-
-        // Restricciones exclusivas del organizador.
-        // El superadministrador puede eliminar
-        // registros relacionados.
-
-        if (!isSuperadmin) {
-
-          if (payments.total > 0) {
-
-            throw Error(
-              'El corredor tiene pagos registrados. Solo el superadministrador puede eliminarlo definitivamente.'
-            );
-
-          }
-
-          if (laps.total > 0) {
-
-            throw Error(
-              'El corredor tiene vueltas registradas. Solo el superadministrador puede eliminarlo definitivamente.'
-            );
-
-          }
-
-          if (delivered) {
-
-            throw Error(
-              'El corredor ya recibió su dorsal.'
-            );
-
-          }
-
-          if (r.status === 'finalizada') {
-
-            throw Error(
-              'La carrera ya ha finalizado.'
-            );
-
-          }
-
-        }
-
-        // Eliminar pagos asociados.
 
         db.prepare(`
           DELETE FROM payments
           WHERE entry = ?
         `).run(e.id);
 
-        // Eliminar vueltas registradas.
-
         db.prepare(`
           DELETE FROM lap_marks
           WHERE entry = ?
         `).run(e.id);
-
-        // Eliminar registro de entrega de dorsal.
 
         db.prepare(`
           DELETE FROM bib_delivery
           WHERE entry = ?
         `).run(e.id);
 
-        // Eliminar inscripción del corredor.
-
         db.prepare(`
           DELETE FROM entries
           WHERE id = ?
         `).run(e.id);
 
-        // Registrar todos los detalles en auditoría.
-
         log(
           req.user.id,
-
-          `Eliminación definitiva de corredor #${e.id} | ` +
-
-          `Nombre: ${e.name} | ` +
-
-          `Dorsal: ${e.bib} | ` +
-
-          `Carrera: ${r.name} | ` +
-
-          `Patrocinador: ${e.sponsor} | ` +
-
-          `Pagos eliminados: $${(payments.amount / 100).toFixed(2)} MXN | ` +
-
-          `Cantidad de pagos: ${payments.total} | ` +
-
-          `Vueltas eliminadas: ${laps.total} | ` +
-
-          `Dorsal entregado: ${delivered ? 'Sí' : 'No'}`
-
+          `Corredor eliminado #${e.id}: ${e.name}`
         );
-
-        // Confirmar eliminación.
 
         db.exec('COMMIT');
 
-        transaction = false;
-
-        return res.json({
-
-          ok: true,
-
-          id: e.id,
-
-          message: 'Corredor eliminado correctamente',
-
-          deletedPayments: payments.total,
-
-          deletedAmount: payments.amount,
-
-          deletedLaps: laps.total
-
-        });
-
       } catch (error) {
 
-        if (transaction) {
-          db.exec('ROLLBACK');
-        }
+        db.exec('ROLLBACK');
 
-        return res.status(400).json({
-
-          error:
-            error.message ||
-            'No se pudo eliminar el corredor'
-
-        });
+        throw error;
 
       }
+
+      res.json({
+        ok: true,
+        message: 'Corredor eliminado correctamente'
+      });
 
     }
   );
@@ -1102,41 +1100,52 @@ app.delete(
     allow('organizador', 'recepcion'),
     (req, res) => {
 
-      const e = entry(req, req.params.id);
+      const e = entry(
+        req,
+        req.params.id
+      );
+
+      const attendance = req.body.attendance;
 
       if (![
         'pendiente',
         'presente',
         'ausente'
-      ].includes(req.body.attendance)) {
+      ].includes(attendance)) {
 
-        throw Error('Asistencia inválida');
+        throw Error(
+          'Estado de asistencia inválido'
+        );
 
       }
 
       db.prepare(`
         UPDATE entries
-        SET attendance = ?,
-            received_by = ?
+        SET
+          attendance = ?,
+          received_by = ?
         WHERE id = ?
       `).run(
-        req.body.attendance,
+        attendance,
         req.user.id,
         e.id
       );
 
       log(
         req.user.id,
-        `Asistencia #${e.id}: ${req.body.attendance}`
+        `Asistencia #${e.id}: ${attendance}`
       );
 
-      res.json({ ok: true });
+      res.json({
+        ok: true,
+        message: 'Asistencia actualizada correctamente'
+      });
 
     }
   );
 
   // ==========================================
-  // REGISTRAR PAGO
+  // REGISTRAR PAGOS
   // ==========================================
 
   app.post(
@@ -1145,20 +1154,25 @@ app.delete(
     allow('cajero'),
     (req, res) => {
 
-      const e = entry(req, req.params.id);
+      const e = entry(
+        req,
+        req.params.id
+      );
 
       const a = money(req.body.amount);
 
       const r = race(e.race);
 
       const paid = db.prepare(`
-        SELECT
-          COALESCE(SUM(amount), 0) AS n
+        SELECT COALESCE(SUM(amount), 0) AS n
         FROM payments
         WHERE entry = ?
       `).get(e.id).n;
 
-      if (a <= 0 || paid + a > r.fee) {
+      if (
+        a <= 0 ||
+        paid + a > r.fee
+      ) {
 
         throw Error(
           'Pago superior al adeudo o inválido'
@@ -1172,7 +1186,9 @@ app.delete(
         'tarjeta'
       ].includes(req.body.method)) {
 
-        throw Error('Método inválido');
+        throw Error(
+          'Método inválido'
+        );
 
       }
 
@@ -1196,7 +1212,9 @@ app.delete(
         `Pago de inscripción #${e.id}`
       );
 
-      res.status(201).json({ ok: true });
+      res.status(201).json({
+        ok: true
+      });
 
     }
   );
@@ -1246,7 +1264,9 @@ app.delete(
   const clock = id => {
 
     db.prepare(`
-      INSERT OR IGNORE INTO clocks (race)
+      INSERT OR IGNORE INTO clocks (
+        race
+      )
       VALUES (?)
     `).run(id);
 
@@ -1268,12 +1288,10 @@ app.delete(
 
     (
       c.state === 'running'
-
         ? Math.max(
             0,
             Date.now() - c.started
           )
-
         : 0
     );
 
@@ -1284,6 +1302,11 @@ app.delete(
   app.get(
     '/api/races/:id/timing',
     auth,
+    allow(
+      'organizador',
+      'recepcion',
+      'juez'
+    ),
     (req, res) => {
 
       const r = race(req.params.id);
@@ -1298,8 +1321,17 @@ app.delete(
           e.name,
           e.bib,
           e.sponsor,
+          e.attendance,
+
           COUNT(m.id) AS laps,
-          MAX(m.elapsed) AS time
+
+          MAX(m.elapsed) AS time,
+
+          CASE
+            WHEN e.attendance = 'presente'
+            THEN 1
+            ELSE 0
+          END AS eligible
 
         FROM entries e
 
@@ -1332,7 +1364,7 @@ app.delete(
   app.post(
     '/api/races/:id/clock',
     auth,
-    allow('juez', 'organizador'),
+    allow('juez'),
     (req, res) => {
 
       const r = race(req.params.id);
@@ -1361,7 +1393,9 @@ app.delete(
           r.status === 'finalizada'
         ) {
 
-          throw Error('Carrera no disponible');
+          throw Error(
+            'Carrera no disponible'
+          );
 
         }
 
@@ -1393,15 +1427,13 @@ app.delete(
 
       }
 
-      // Validar acción.
-
       else {
 
-        throw Error('Transición inválida');
+        throw Error(
+          'Transición inválida'
+        );
 
       }
-
-      // Actualizar cronómetro.
 
       db.prepare(`
         UPDATE clocks
@@ -1417,8 +1449,6 @@ app.delete(
         r.id
       );
 
-      // Cerrar inscripciones.
-
       if (state === 'running') {
 
         db.prepare(`
@@ -1428,8 +1458,6 @@ app.delete(
         `).run(r.id);
 
       }
-
-      // Finalizar competencia.
 
       if (state === 'finished') {
 
@@ -1446,7 +1474,9 @@ app.delete(
         `Cronómetro #${r.id}: ${a}`
       );
 
-      res.json({ ok: true });
+      res.json({
+        ok: true
+      });
 
     }
   );
@@ -1458,7 +1488,7 @@ app.delete(
   app.post(
     '/api/races/:id/laps',
     auth,
-    allow('juez', 'organizador'),
+    allow('juez'),
     (req, res) => {
 
       const r = race(req.params.id);
@@ -1469,7 +1499,26 @@ app.delete(
 
       if (c.state !== 'running') {
 
-        throw Error('Cronómetro detenido');
+        return res.status(400).json({
+          error:
+            'El cronómetro debe estar en marcha para registrar vueltas.'
+        });
+
+      }
+
+      const bib = String(
+        req.body?.bib ?? ''
+      ).trim();
+
+      if (
+        !bib ||
+        bib.length > 30
+      ) {
+
+        return res.status(400).json({
+          error:
+            'Ingresa un número de dorsal válido.'
+        });
 
       }
 
@@ -1480,17 +1529,30 @@ app.delete(
         AND bib = ?
       `).get(
         r.id,
-        text(req.body.bib, 30)
+        bib
       );
 
-      if (
-        !e ||
-        e.attendance !== 'presente'
-      ) {
+      if (!e) {
 
-        throw Error(
-          'Dorsal no encontrado o corredor no presente'
-        );
+        return res.status(400).json({
+          error:
+            `El dorsal ${bib} no está registrado en esta carrera. Verifica el número ingresado.`
+        });
+
+      }
+
+      if (e.attendance !== 'presente') {
+
+        return res.status(400).json({
+
+          error:
+            `El corredor ${e.name}, con dorsal ${e.bib}, no está marcado como presente. Solicita a Recepción que confirme su asistencia.`,
+
+          attendance: e.attendance,
+
+          bib: e.bib
+
+        });
 
       }
 
@@ -1506,7 +1568,10 @@ app.delete(
 
       if (m.n >= r.laps) {
 
-        throw Error('Corredor ya finalizó');
+        return res.status(400).json({
+          error:
+            `El corredor ${e.name} ya completó las ${r.laps} vueltas de la competencia.`
+        });
 
       }
 
@@ -1515,7 +1580,10 @@ app.delete(
         n - m.last < 1000
       ) {
 
-        throw Error('Marca duplicada');
+        return res.status(400).json({
+          error:
+            `Se detectó un registro duplicado para el dorsal ${e.bib}.`
+        });
 
       }
 
@@ -1532,18 +1600,57 @@ app.delete(
         req.user.id
       );
 
+      const completedLaps =
+        Number(m.n) + 1;
+
+      const finished =
+        completedLaps >= r.laps;
+
       log(
         req.user.id,
-        `Vuelta registrada #${e.id}`
+        `Vuelta registrada | ` +
+        `Carrera: ${r.name} | ` +
+        `Corredor: ${e.name} | ` +
+        `Dorsal: ${e.bib} | ` +
+        `Vueltas: ${completedLaps}/${r.laps} | ` +
+        `Tiempo: ${n} ms`
       );
 
-      res.json({ ok: true });
+      return res.json({
+
+        ok: true,
+
+        message: finished
+
+          ? `${e.name} ha finalizado la competencia.`
+
+          : `Vuelta ${completedLaps} de ${r.laps} registrada correctamente.`,
+
+        runner: {
+          id: e.id,
+          name: e.name,
+          bib: e.bib,
+          sponsor: e.sponsor
+        },
+
+        laps: completedLaps,
+
+        totalLaps: r.laps,
+
+        remainingLaps:
+          r.laps - completedLaps,
+
+        elapsed: n,
+
+        finished
+
+      });
 
     }
   );
 
   // ==========================================
-  // ENTREGAR DORSAL
+  // ENTREGAR DORSAL - CORREGIDO
   // ==========================================
 
   app.post(
@@ -1552,45 +1659,191 @@ app.delete(
     allow('recepcion', 'organizador'),
     (req, res) => {
 
-      const e = entry(req, req.params.id);
+      // Iniciar transacción.
 
-      const r = race(e.race);
+      db.exec('BEGIN IMMEDIATE');
 
-      const paid = db.prepare(`
-        SELECT
-          COALESCE(SUM(amount), 0) AS n
-        FROM payments
-        WHERE entry = ?
-      `).get(e.id).n;
+      try {
 
-      if (
-        e.attendance !== 'presente' ||
-        paid < r.fee
-      ) {
+        // Buscar inscripción.
 
-        throw Error(
-          'Requiere asistencia y pago completo'
+        const e = entry(
+          req,
+          req.params.id
         );
 
+        // Buscar carrera.
+
+        const r = race(e.race);
+
+        // Validar si el dorsal ya fue entregado.
+
+        const existingDelivery = db.prepare(`
+          SELECT
+            entry,
+            actor,
+            created
+          FROM bib_delivery
+          WHERE entry = ?
+        `).get(e.id);
+
+        if (existingDelivery) {
+
+          db.exec('ROLLBACK');
+
+          return res.status(409).json({
+
+            error:
+              `El dorsal ${e.bib} ya fue entregado anteriormente.`,
+
+            delivered: true
+
+          });
+
+        }
+
+        // Validar asistencia del corredor.
+
+        if (e.attendance !== 'presente') {
+
+          db.exec('ROLLBACK');
+
+          return res.status(400).json({
+
+            error:
+              `El corredor ${e.name} debe estar marcado como presente antes de recibir su dorsal.`,
+
+            attendance: e.attendance
+
+          });
+
+        }
+
+        // Consultar total pagado.
+
+        const paid = db.prepare(`
+          SELECT COALESCE(SUM(amount), 0) AS n
+          FROM payments
+          WHERE entry = ?
+        `).get(e.id).n;
+
+        // Validar pago completo.
+
+        if (paid < r.fee) {
+
+          const remaining =
+            (r.fee - paid) / 100;
+
+          db.exec('ROLLBACK');
+
+          return res.status(400).json({
+
+            error:
+              `El corredor ${e.name} tiene un adeudo pendiente de $${remaining.toFixed(2)} MXN.`,
+
+            remaining,
+
+            paid: paid / 100,
+
+            fee: r.fee / 100
+
+          });
+
+        }
+
+        // Registrar entrega.
+        // Se utilizan dos columnas y dos parámetros.
+        // La fecha se genera automáticamente.
+
+        const delivery = db.prepare(`
+          INSERT INTO bib_delivery (
+            entry,
+            actor
+          )
+          VALUES (?, ?)
+        `).run(
+          e.id,
+          req.user.id
+        );
+
+        if (delivery.changes !== 1) {
+
+          throw Error(
+            'No se pudo registrar la entrega del dorsal'
+          );
+
+        }
+
+        // Registrar movimiento en auditoría.
+
+        log(
+          req.user.id,
+
+          `Dorsal entregado | ` +
+          `Carrera: ${r.name} | ` +
+          `Corredor: ${e.name} | ` +
+          `Dorsal: ${e.bib} | ` +
+          `Responsable: ${req.user.name}`
+
+        );
+
+        // Confirmar transacción.
+
+        db.exec('COMMIT');
+
+        // Respuesta exitosa.
+
+        return res.json({
+
+          ok: true,
+
+          message:
+            `Dorsal ${e.bib} entregado correctamente a ${e.name}.`,
+
+          delivered: true,
+
+          runner: {
+
+            id: e.id,
+
+            name: e.name,
+
+            bib: e.bib,
+
+            sponsor: e.sponsor,
+
+            attendance: e.attendance
+
+          },
+
+          deliveredBy: {
+
+            id: req.user.id,
+
+            name: req.user.name,
+
+            role: req.user.role
+
+          }
+
+        });
+
+      } catch (error) {
+
+        if (db.isTransaction) {
+
+          db.exec('ROLLBACK');
+
+        }
+
+        console.error(
+          'Error al entregar dorsal:',
+          error
+        );
+
+        throw error;
+
       }
-
-      db.prepare(`
-        INSERT OR IGNORE INTO bib_delivery (
-          entry,
-          actor
-        )
-        VALUES (?, ?)
-      `).run(
-        e.id,
-        req.user.id
-      );
-
-      log(
-        req.user.id,
-        `Dorsal entregado #${e.id}`
-      );
-
-      res.json({ ok: true });
 
     }
   );

@@ -1072,3 +1072,138 @@ body{background:#f5f7fa;color:#172b27}.shell{grid-template-columns:248px minmax(
 .poster-upload input[type=file] { width: 100%; }
 .poster-preview { width: 100%; max-height: 180px; object-fit: contain; background: #f4f7f5; border: 1px solid #dce6df; border-radius: 10px; }
 .awards-page .pro-kpis{margin:20px 0}.award-logo{width:100px;height:80px;object-fit:contain;border-radius:8px}.award-dialog{width:min(620px,calc(100% - 32px))}.award-dialog label{margin:12px 0}.award-dialog input,.award-dialog select{width:100%}.awards-page .table td button{margin:4px}.awards-page .pro-section{flex-wrap:wrap}
+
+/* ==========================================
+   COMPLEMENTOS DE DASHBOARD Y COMPETENCIA
+   UTXJ RACE CONTROL
+   ========================================== */
+
+/* Indicadores operativos */
+
+.pro-kpis {
+  margin: 20px 0;
+}
+
+.pro-kpis article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pro-kpis article small {
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.pro-kpis article strong {
+  color: #10392e;
+}
+
+/* Barras de progreso de corredores */
+
+.table progress {
+  display: block;
+  width: 100%;
+  min-width: 70px;
+  max-width: 150px;
+  height: 8px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #e4ece7;
+  accent-color: #087b55;
+}
+
+.table progress::-webkit-progress-bar {
+  background: #e4ece7;
+  border-radius: 10px;
+}
+
+.table progress::-webkit-progress-value {
+  background: #087b55;
+  border-radius: 10px;
+}
+
+.table progress::-moz-progress-bar {
+  background: #087b55;
+  border-radius: 10px;
+}
+
+/* Botón de actualización */
+
+.pro-refresh:hover:not(:disabled) {
+  background: #e1f3e9;
+  color: #065f42;
+}
+
+/* Campos deshabilitados */
+
+input:disabled,
+select:disabled {
+  background: #f0f4f2;
+  color: #657a70;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+/* Mejoras de mensajes dentro de modales */
+
+.race-confirm p.error {
+  color: #9a2525;
+  background: #ffe8e5;
+  border: 1px solid #f5c6c0;
+}
+
+.race-confirm p.notice {
+  color: #12613d;
+  background: #def5e8;
+  border: 1px solid #c5e8d5;
+}
+
+/* Ajustes responsivos */
+
+@media (max-width: 760px) {
+
+  .pro-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .pro-section {
+    flex-wrap: wrap;
+  }
+
+  .pro-races {
+    grid-template-columns: 1fr;
+  }
+
+}
+
+@media (max-width: 480px) {
+
+  .pro-kpis article {
+    padding: 14px;
+  }
+
+  .pro-kpis article strong {
+    font-size: 24px;
+  }
+
+  .pro-kpis article small {
+    font-size: 11px;
+  }
+
+  .pro-hero button {
+    width: 100%;
+  }
+
+  .race-clock-actions {
+    gap: 8px;
+  }
+
+  .race-clock-actions button {
+    padding: 10px;
+    font-size: 13px;
+  }
+
+}
